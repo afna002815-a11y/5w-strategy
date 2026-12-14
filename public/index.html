@@ -1,0 +1,1640 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5주선 전략</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-2: #eef2f6;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --green: #059669;
+    --green-soft: rgba(5, 150, 105, 0.13);
+    --red: #dc2626;
+    --red-soft: rgba(220, 38, 38, 0.12);
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.14);
+    --blue: #2563eb;
+    --blue-soft: rgba(37, 99, 235, 0.13);
+    --accent: #0f766e;
+    --radius: 16px;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn-save-top {
+    border: 0; background: var(--blue); color: #fff;
+    border-radius: 999px; padding: 8px 13px; font-size: 12px; font-weight: 800;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn-user-pill {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .btn-logout {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  .cloud-badge { font-size: 11px; font-weight: 700; color: var(--green); margin-left: 6px; }
+  .cloud-badge.guest { color: var(--muted); }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 400px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 18px; padding: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+  .modal-close {
+    border: 0; background: var(--surface-2); color: var(--muted);
+    width: 28px; height: 28px; border-radius: 999px; font-size: 14px; cursor: pointer;
+  }
+  .auth-field { margin-bottom: 10px; }
+  .auth-field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .auth-field input {
+    width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: var(--sans);
+  }
+  .auth-msg { font-size: 12px; margin: 4px 0 8px; min-height: 16px; line-height: 1.4; }
+  .auth-msg.ok { color: var(--green); }
+  .auth-msg.err { color: var(--red); }
+  .btn-auth-submit {
+    width: 100%; border: 0; background: var(--blue); color: #fff;
+    border-radius: 11px; padding: 11px; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .btn-auth-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1118;
+      --surface: #131c26;
+      --surface-2: #1b2634;
+      --border: #253344;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --blue: #60a5fa;
+      --blue-soft: rgba(96, 165, 250, 0.15);
+      --accent: #2dd4bf;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px 14px calc(32px + env(safe-area-inset-bottom));
+  }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  header .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .btn-refresh {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 999px; padding: 8px 13px; font-size: 12px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  .btn-refresh.loading { opacity: 0.6; pointer-events: none; }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--surface-2); padding: 4px; border-radius: 12px; margin-bottom: 12px;
+  }
+  .tab-btn {
+    border: 0; background: transparent; color: var(--muted);
+    font-family: var(--sans); font-size: 12.5px; font-weight: 800;
+    padding: 9px 4px; border-radius: 9px; cursor: pointer; white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--surface); color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Clickable static indicator widgets strip */
+  .strip {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    margin-bottom: 12px;
+  }
+  .chip {
+    position: relative; display: block; text-decoration: none; color: inherit;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 9px 6px; text-align: center;
+  }
+  .chip .ext { position: absolute; top: 5px; right: 6px; font-size: 9px; color: var(--muted); }
+  .chip .k { font-size: 10px; color: var(--muted); font-weight: 700; }
+  .chip .v { font-size: 14px; font-weight: 800; margin: 3px 0; }
+  .chip .s { font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 3px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+  .st-safe { color: var(--green); }
+  .st-mid  { color: var(--blue); }
+  .st-warn { color: var(--amber); }
+  .st-danger { color: var(--red); }
+
+  /* Fund Banner */
+  .fund-banner {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 13px 15px; margin-bottom: 12px; cursor: pointer;
+  }
+  .fund-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .fund-lbl { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .fund-tot { font-size: 19px; font-weight: 800; }
+  .fund-pnl { font-size: 12px; font-weight: 700; }
+  .pos { color: var(--red); }
+  .neg { color: var(--blue); }
+  .alloc-bar { display: flex; height: 9px; border-radius: 999px; overflow: hidden; background: var(--surface-2); margin-bottom: 6px; }
+  .alloc-stock { background: var(--blue); transition: width 0.25s; }
+  .alloc-cash { background: var(--green); transition: width 0.25s; }
+  .alloc-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .seg-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .seg-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .seg-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    border-radius: 10px; padding: 8px 4px; font-family: var(--sans);
+    font-size: 12px; font-weight: 700; cursor: pointer; text-align: center;
+  }
+  .seg-btn.active { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
+
+  /* Watchlist add/remove bar */
+  .watch-bar {
+    display: flex; gap: 6px; margin-bottom: 8px;
+  }
+  .watch-bar input { flex: 1; }
+  .btn-sm {
+    border: 0; background: var(--accent); color: #fff;
+    border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .preset-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .p-chip {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .p-chip.on { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+
+  /* Stock Cards Grid */
+  .cards-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+  @media (min-width: 720px) { .cards-grid { grid-template-columns: 1fr 1fr; } }
+  .ma-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px;
+  }
+  .ma-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+  .ma-title { font-size: 16px; font-weight: 800; }
+  .ma-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .ma-actions { display: flex; align-items: center; gap: 6px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+  .badge.buy { background: var(--green-soft); color: var(--green); }
+  .badge.cash { background: var(--red-soft); color: var(--red); }
+  .badge.hold { background: var(--amber-soft); color: var(--amber); }
+  .btn-x {
+    border: 0; background: var(--surface-2); color: var(--muted);
+    width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+
+  .ma-nums {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    background: var(--surface-2); border-radius: 11px; padding: 10px; margin-bottom: 10px;
+  }
+  .ma-nums .lbl { font-size: 10px; color: var(--muted); font-weight: 700; }
+  .ma-nums .val { font-size: 14px; font-weight: 800; margin-top: 2px; }
+  .pos-bar { position: relative; height: 8px; border-radius: 999px; background: var(--surface-2); margin: 6px 0 4px; }
+  .pos-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--muted); opacity: 0.7; }
+  .pos-dot { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid var(--surface); }
+  .ma-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .naver-link {
+    display: inline-block; text-decoration: none;
+    color: var(--green); font-weight: 800; font-size: 11px;
+    background: var(--green-soft); padding: 4px 9px; border-radius: 8px;
+  }
+
+  /* Compass Form */
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+  input, select {
+    width: 100%; min-width: 0; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-family: var(--mono); font-size: 13px; font-weight: 600;
+  }
+  input.txt { font-family: var(--sans); text-transform: uppercase; }
+  .holding-row {
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    margin-bottom: 10px; background: var(--surface-2);
+  }
+  .holding-top { display: grid; grid-template-columns: 1.1fr 0.8fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .holding-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .holding-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .btn-del {
+    border: 0; background: var(--red-soft); color: var(--red);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary {
+    width: 100%; border: 0; background: var(--accent); color: #fff;
+    border-radius: 11px; padding: 11px; font-family: var(--sans);
+    font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .kv-row {
+    display: flex; justify-content: space-between; padding: 8px 10px;
+    background: var(--surface-2); border-radius: 9px; font-size: 13px; margin-bottom: 6px;
+  }
+  .prompt-link {
+    display: block; text-align: center; text-decoration: none;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px; font-size: 13px; font-weight: 700; margin-top: 4px;
+  }
+  .pie-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 4px 0;
+  }
+  .pie-box { position: relative; width: 100%; max-width: 380px; }
+  .pie-box svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .pie-legend { width: 100%; display: grid; grid-template-columns: 1fr; gap: 6px; }
+  @media (min-width: 520px) { .pie-legend { grid-template-columns: 1fr 1fr; } }
+  .pie-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; padding: 6px 9px; background: var(--surface-2); border-radius: 9px;
+  }
+  .pie-left { display: flex; align-items: center; gap: 7px; font-weight: 700; min-width: 0; }
+  .pie-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .pie-right { text-align: right; white-space: nowrap; }
+  .pie-pct { font-weight: 800; }
+  .pie-amt { font-size: 10px; color: var(--muted); }
+  .guide-hero {
+    background: linear-gradient(135deg, var(--green-soft), var(--blue-soft));
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px; margin-bottom: 12px;
+  }
+  .guide-hero h2 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
+  .guide-hero p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text); }
+  .guide-p { font-size: 13px; line-height: 1.6; color: var(--text); margin: 0 0 10px; }
+  .guide-img {
+    width: 100%; height: auto; border-radius: 10px;
+    border: 1px solid var(--border); margin: 8px 0 4px; display: block;
+  }
+  .guide-cap { font-size: 11px; color: var(--muted); text-align: center; margin-bottom: 10px; }
+  .step-box {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px; background: var(--surface-2); border-radius: 11px; margin-bottom: 8px;
+  }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .step-txt { font-size: 12.5px; line-height: 1.5; }
+  .step-txt strong { display: block; font-size: 13px; margin-bottom: 2px; }
+  details.qa {
+    background: var(--surface-2); border-radius: 11px; padding: 10px 12px; margin-bottom: 8px;
+  }
+  details.qa summary {
+    font-size: 13px; font-weight: 800; cursor: pointer; list-style: none;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  details.qa summary::-webkit-details-marker { display: none; }
+  details.qa summary::after { content: "▾"; color: var(--muted); font-size: 12px; }
+  details.qa[open] summary::after { content: "▴"; }
+  details.qa p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>📈 5주선 전략</h1>
+      <div class="sub"><span id="statusLine">시세 불러오는 중...</span><span id="cloudStatus" class="cloud-badge guest"> · 비로그인 체험 중</span></div>
+    </div>
+    <div class="header-right">
+      <button class="btn-save-top" id="btnOpenAuth" type="button">💾 내 자료 저장하기</button>
+      <span class="btn-user-pill" id="userPill" style="display:none;">👤 <span id="userLabel"></span></span>
+      <button class="btn-logout" id="btnLogout" type="button" style="display:none;">로그아웃</button>
+      <button class="btn-refresh" id="btnRefresh" type="button">🔄 새로고침</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="ma5" type="button">📊 대시보드</button>
+    <button class="tab-btn" data-tab="compass" type="button">💎 보유자산</button>
+    <button class="tab-btn" data-tab="guide" type="button">📖 전략·Q&amp;A</button>
+  </nav>
+
+  <!-- Tab 1: 5주선 대시보드 -->
+  <section id="tab-ma5" class="panel active">
+    <!-- Static <a> links written directly in HTML so Pickle app opens them -->
+    <div class="strip">
+      <a class="chip" target="_blank" rel="noopener noreferrer" href="https://kr.investing.com/indices/volatility-s-p-500">
+        <span class="ext">↗</span>
+        <div class="k">VIX</div>
+        <div class="v num" id="vVix">-</div>
+        <div class="s" id="sVix">-</div>
+      </a>
+      <a class="chip" target="_blank" rel="noopener noreferrer" href="https://edition.cnn.com/markets/fear-and-greed">
+        <span class="ext">↗</span>
+        <div class="k">공탐지수</div>
+        <div class="v num" id="vFg">-</div>
+        <div class="s" id="sFg">-</div>
+      </a>
+      <a class="chip" target="_blank" rel="noopener noreferrer" href="https://kr.investing.com/rates-bonds/u.s.-10-year-bond-yield-technical">
+        <span class="ext">↗</span>
+        <div class="k">10년금리</div>
+        <div class="v num" id="vTnx">-</div>
+        <div class="s" id="sTnx">-</div>
+      </a>
+      <a class="chip" target="_blank" rel="noopener noreferrer" href="https://kr.investing.com/etfs/powershares-qqqq-technical">
+        <span class="ext">↗</span>
+        <div class="k">QQQ RSI</div>
+        <div class="v num" id="vRsi">-</div>
+        <div class="s" id="sRsi">-</div>
+      </a>
+    </div>
+
+    <div class="fund-banner" id="dashFundBanner">
+      <div class="fund-top">
+        <div>
+          <div class="fund-lbl">내 총 평가자산 (눌러서 수정 ✎)</div>
+          <div class="fund-tot num" id="dashTot">-</div>
+        </div>
+        <div class="fund-pnl num" id="dashPnl">-</div>
+      </div>
+      <div class="alloc-bar">
+        <div class="alloc-stock" id="dashBarStock" style="width:70%;"></div>
+        <div class="alloc-cash" id="dashBarCash" style="width:30%;"></div>
+      </div>
+      <div class="alloc-meta">
+        <span id="dashStockTxt">주식 -</span>
+        <span id="dashCashTxt">현금 -</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>횡보장 사팔사팔 방지 필터</span>
+        <span class="num" id="filterTag">원칙대로 (0%)</span>
+      </div>
+      <div class="seg-3">
+        <button type="button" class="seg-btn" data-buf="0">원칙대로<br><small>0% 기준</small></button>
+        <button type="button" class="seg-btn" data-buf="1">횡보 필터<br><small>±1% 버퍼</small></button>
+        <button type="button" class="seg-btn" data-buf="2">보수 필터<br><small>±2% 버퍼</small></button>
+      </div>
+      <div class="hint" id="filterNote">주봉 5주선 위면 보유, 아래면 현금 대피로 판정합니다.</div>
+    </div>
+
+    <!-- Static-backed cards for built-in indices + dynamic cards container -->
+    <div class="cards-grid" id="staticCards">
+      <div class="ma-card" data-sym="QQQ">
+        <div class="ma-top">
+          <div><div class="ma-title">QQQ <span style="font-size:12px;color:var(--muted);font-weight:600;">(나스닥 100)</span></div><div class="ma-sub" data-lev>연동: TQQQ -</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="QQQ">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/QQQ.O">네이버 차트 ↗</a></div>
+      </div>
+
+      <div class="ma-card" data-sym="SOXX">
+        <div class="ma-top">
+          <div><div class="ma-title">SOXX <span style="font-size:12px;color:var(--muted);font-weight:600;">(반도체)</span></div><div class="ma-sub" data-lev>연동: SOXL -</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="SOXX">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/SOXX.O">네이버 차트 ↗</a></div>
+      </div>
+
+      <div class="ma-card" data-sym="SPY">
+        <div class="ma-top">
+          <div><div class="ma-title">SPY <span style="font-size:12px;color:var(--muted);font-weight:600;">(S&amp;P 500)</span></div><div class="ma-sub" data-lev>연동: UPRO -</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="SPY">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/SPY">네이버 차트 ↗</a></div>
+      </div>
+
+      <div class="ma-card" data-sym="069500">
+        <div class="ma-top">
+          <div><div class="ma-title">069500 <span style="font-size:12px;color:var(--muted);font-weight:600;">(코스피 200)</span></div><div class="ma-sub" data-lev>연동: 122630 -</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="069500">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/domestic/stock/069500/total">네이버 차트 ↗</a></div>
+      </div>
+
+      <div class="ma-card hidden" data-sym="229200">
+        <div class="ma-top">
+          <div><div class="ma-title">229200 <span style="font-size:12px;color:var(--muted);font-weight:600;">(코스닥 150)</span></div><div class="ma-sub" data-lev>연동: 233740 -</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="229200">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/domestic/stock/229200/total">네이버 차트 ↗</a></div>
+      </div>
+
+      <div class="ma-card hidden" data-sym="QLD">
+        <div class="ma-top">
+          <div><div class="ma-title">QLD <span style="font-size:12px;color:var(--muted);font-weight:600;">(나스닥 2배)</span></div><div class="ma-sub" data-lev>2배 레버리지</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="QLD">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/QLD">네이버 차트 ↗</a></div>
+      </div>
+
+      <div class="ma-card hidden" data-sym="TQQQ">
+        <div class="ma-top">
+          <div><div class="ma-title">TQQQ <span style="font-size:12px;color:var(--muted);font-weight:600;">(나스닥 3배)</span></div><div class="ma-sub" data-lev>3배 레버리지</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="TQQQ">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/TQQQ.O">네이버 차트 ↗</a></div>
+      </div>
+
+      <div class="ma-card hidden" data-sym="SOXL">
+        <div class="ma-top">
+          <div><div class="ma-title">SOXL <span style="font-size:12px;color:var(--muted);font-weight:600;">(반도체 3배)</span></div><div class="ma-sub" data-lev>3배 레버리지</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="SOXL">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/SOXL">네이버 차트 ↗</a></div>
+      </div>
+
+      <div class="ma-card hidden" data-sym="SCHD">
+        <div class="ma-top">
+          <div><div class="ma-title">SCHD <span style="font-size:12px;color:var(--muted);font-weight:600;">(미국 배당)</span></div><div class="ma-sub" data-lev>배당 지수</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x" data-del="SCHD">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/SCHD">네이버 차트 ↗</a></div>
+      </div>
+    </div>
+
+    <div class="cards-grid" id="customCards"></div>
+
+    <div class="card">
+      <div class="card-title"><span>지수 항목 넣고 빼기</span></div>
+      <div class="watch-bar">
+        <input type="text" class="txt" id="inAddWatch" placeholder="티커 또는 6자리 코드 (예: AVGO, 122630)">
+        <button type="button" class="btn-sm" id="btnAddWatch">+ 추가</button>
+      </div>
+      <div class="preset-chips" id="presetChips">
+        <button type="button" class="p-chip" data-pick="QQQ">QQQ</button>
+        <button type="button" class="p-chip" data-pick="SOXX">SOXX</button>
+        <button type="button" class="p-chip" data-pick="SPY">SPY</button>
+        <button type="button" class="p-chip" data-pick="069500">코스피200</button>
+        <button type="button" class="p-chip" data-pick="229200">코스닥150</button>
+        <button type="button" class="p-chip" data-pick="QLD">QLD</button>
+        <button type="button" class="p-chip" data-pick="TQQQ">TQQQ</button>
+        <button type="button" class="p-chip" data-pick="SOXL">SOXL</button>
+        <button type="button" class="p-chip" data-pick="SCHD">SCHD</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 2: 내 자산 나침반 -->
+  <section id="tab-compass" class="panel">
+    <div class="card">
+      <div class="card-title">
+        <span>내 자금 현황 요약</span>
+        <span class="num" id="compModeBadge">예수금 자동</span>
+      </div>
+      <div class="fund-tot num" id="compTot" style="margin-bottom:4px;">-</div>
+      <div class="fund-pnl num" id="compPnl" style="margin-bottom:10px;">-</div>
+      <div class="alloc-bar">
+        <div class="alloc-stock" id="compBarStock" style="width:70%;"></div>
+        <div class="alloc-cash" id="compBarCash" style="width:30%;"></div>
+      </div>
+      <div class="alloc-meta">
+        <span id="compStockTxt">주식 -</span>
+        <span id="compCashTxt">현금 -</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>예수금 및 환율 설정</span></div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>적용 환율 (원/$)</label>
+        <input type="number" id="inFx" step="1" min="100">
+      </div>
+      <div class="seg-2">
+        <button type="button" class="seg-btn active" id="btnCashAuto">자동 계산</button>
+        <button type="button" class="seg-btn" id="btnCashManual">수기 입력</button>
+      </div>
+
+      <!-- 자동 계산: 초기 예수금(원화/달러) + 추가 예수금(원화/달러) -->
+      <div id="cashAutoView">
+        <div class="seg-2">
+          <div class="field"><label>초기 예수금 · 원화 (원)</label><input type="number" id="inInitKrw" step="10000"></div>
+          <div class="field"><label>초기 예수금 · 달러 ($)</label><input type="number" id="inInitUsd" step="10"></div>
+        </div>
+        <div class="seg-2">
+          <div class="field"><label>추가 예수금 · 원화 (원)</label><input type="number" id="inAddKrw" step="10000"></div>
+          <div class="field"><label>추가 예수금 · 달러 ($)</label><input type="number" id="inAddUsd" step="10"></div>
+        </div>
+        <div class="kv-row"><span>총 투입 예수금 (환산)</span><strong class="num" id="autoTotalInput">-</strong></div>
+        <div class="kv-row"><span>총 매수원금</span><strong class="num" id="autoCost">-</strong></div>
+        <div class="kv-row"><span>자동 계산 현재 예수금</span><strong class="num" id="autoCash">-</strong></div>
+        <p class="hint" id="autoInitHint"></p>
+      </div>
+
+      <!-- 수기 입력: 한 번 입력하면 초기 예수금(현재 기준)으로 자동 반영 -->
+      <div id="cashManualView" style="display:none;">
+        <div class="seg-2">
+          <div class="field"><label>현재 원화 예수금 (원)</label><input type="number" id="inManualKrw" step="10000"></div>
+          <div class="field"><label>현재 달러 예수금 ($)</label><input type="number" id="inManualUsd" step="10"></div>
+        </div>
+        <div class="kv-row"><span>현재 예수금 합계 (환산)</span><strong class="num" id="manualTotalKrw">-</strong></div>
+        <p class="hint">여기에 현재 예수금을 한 번 입력해 두면 <strong>초기 예수금(원금)으로 자동 저장</strong>돼서, 다음부터 '자동 계산' 탭에서 <strong>추가 예수금만 넣어도</strong> 현재 예수금이 바로 계산됩니다.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>보유 종목 입력 (평단 · 수량 · 현재가)</span>
+        <span class="num" id="holdingsCount">0종목</span>
+      </div>
+      <div id="holdingsList"></div>
+      <button class="btn-primary" id="btnAddRow" type="button">+ 종목 행 추가</button>
+      <p class="hint">미국 티커(SOXL, TQQQ, QQQ)나 한국 6자리 코드(069500) 입력 후 상단 <strong>🔄 새로고침</strong>을 누르면 현재가가 자동 반영됩니다.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>종목 · 예수금 비중 그래프</span>
+        <span class="num" id="pieTotalTag">-</span>
+      </div>
+      <div class="pie-wrap" id="pieWrap"></div>
+    </div>
+  </section>
+
+  <!-- Tab 3: 전략·사용법·Q&A -->
+  <section id="tab-guide" class="panel">
+    <div class="guide-hero">
+      <h2>📌 "주식은 5주선 위에 있을 때 투자하는 것이다"</h2>
+      <p>주봉 <strong>5주선 위에 있을 때만 투자</strong>하고, 금요일 종가 기준으로 <strong>5주선 아래로 내려가면 현금을 쥐고 쉬어 가는</strong> 추세 원칙이에요.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>1. 차트로 보는 5주선 원칙과 앱 가이드</span></div>
+      <p class="guide-p">주봉은 월~금 1주일의 흐름을 한 칸으로 묶은 차트이고, <strong>5주선</strong>은 최근 5주간의 평균 가격선입니다. 아래 차트처럼 캔들이 연두색 5주선 위를 지킬 때는 흐름을 타고, 아래로 꺾일 때는 큰 하락을 피해 쉬어 갑니다.</p>
+      <img class="guide-img" src="blog_qqq_5w_ex.png" alt="QQQ 주봉 5주선 차트 예시">
+      <div class="guide-cap">▲ 캔들이 연두색 5주선 위면 보유 · 아래면 현금 대피</div>
+      <p class="guide-p" style="margin-bottom:8px;">매번 차트를 열어 직접 5주선을 계산하지 않아도, <strong>이 앱의 대시보드가 현재가·5주선·이격도와 시장 위험지표를 자동으로 계산해 매매 방향을 가이드해 줍니다.</strong></p>
+      <a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.blog.naver.com/afna99/224502444666">세부 백테스트 데이터 · 비교 차트 보기 (블로그) ↗</a>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>2. 1분 사용법</span></div>
+      <div class="step-box">
+        <div class="step-num">1</div>
+        <div class="step-txt"><strong>대시보드에서 지수 상태 확인</strong>상단 4개 핵심지표(VIX·공탐지수·금리·RSI)로 시장 분위기를 보고, 내 지수(QQQ·SOXX·SPY 등)가 5주선 위(초록)인지 아래(빨강)인지 확인해요.</div>
+      </div>
+      <div class="step-box">
+        <div class="step-num">2</div>
+        <div class="step-txt"><strong>횡보장엔 '±1% 버퍼' 켜기</strong>5주선 부근에서 오르락내리락할 때마다 사고팔기 부담스럽다면 <strong>횡보 필터(±1%)</strong>를 눌러 주세요. 잦은 '사팔사팔'을 줄여 줍니다.</div>
+      </div>
+      <div class="step-box">
+        <div class="step-num">3</div>
+        <div class="step-txt"><strong>보유자산 탭에서 비중 점검</strong>초기·추가 예수금과 보유 종목(평단·수량)을 넣으면 원형 그래프로 내 주식/현금 비중이 한눈에 정리됩니다.</div>
+      </div>
+      <a class="naver-link" style="margin-top:4px;" target="_blank" rel="noopener noreferrer" href="https://m.blog.naver.com/afna99/224502444666">냥2의 블로그 원문 전체 보기 ↗</a>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>3. 주린이 자주 묻는 질문 (Q&amp;A)</span></div>
+      <details class="qa" open>
+        <summary>Q. 화요일·수요일 장중에 5주선 아래로 내려가면 바로 파나요?</summary>
+        <p>아니요! 주중에 잠깐 내려갔다 금요일에 다시 올라오는 일이 정말 많아요. 주중 흔들림은 무시하고 <strong>금요일 미국 장 마감 종가(한국시간 토요일 새벽)</strong> 기준으로만 판단하세요.</p>
+      </details>
+      <details class="qa">
+        <summary>Q. 5주선을 0.2%처럼 아주 살짝 깼을 때도 다 파나요?</summary>
+        <p>조금만 깨고 바로 반등하는 횡보장에서는 바로 다 팔지 않고 하루~한 주 더 보거나, 대시보드 상단의 <strong>±1% 버퍼 필터</strong>를 켜고 '횡보 관망'으로 걸러내는 게 훨씬 편합니다.</p>
+      </details>
+      <details class="qa">
+        <summary>Q. 3배 레버리지(TQQQ·SOXL)도 5주선으로 보나요?</summary>
+        <p>3배 레버리지는 자기 차트 변동이 너무 거칠어서, 기초 지수인 <strong>QQQ(나스닥100)와 SOXX(반도체)의 5주선</strong>을 기준으로 매매 타이밍을 잡는 편이 훨씬 안정적입니다.</p>
+      </details>
+      <details class="qa">
+        <summary>Q. 상단 핵심지표(VIX·공탐지수·금리·RSI)는 어떻게 보나요?</summary>
+        <p><strong>VIX 25↑</strong>면 시장이 불안한 상태, <strong>공탐지수 25↓</strong>는 극단 공포(분할 매수 관심 구간), <strong>10년 금리 4.5%↑</strong>는 기술주에 부담, <strong>RSI 30↓</strong>는 단기 과매도로 참고하시면 됩니다.</p>
+      </details>
+    </div>
+  </section>
+
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>💾 내 자료 저장 · 불러오기</h2>
+        <button type="button" class="modal-close" id="btnCloseAuth">✕</button>
+      </div>
+      <div class="seg-2" style="margin-bottom:12px;">
+        <button type="button" class="seg-btn active" id="tabRegBtn">새로 저장 (가입)</button>
+        <button type="button" class="seg-btn" id="tabLoginBtn">기존 아이디 로그인</button>
+      </div>
+      <div id="authFormReg">
+        <div class="auth-field">
+          <label for="regUser">아이디 (2~24자 · 중복 불가)</label>
+          <input id="regUser" type="text" autocomplete="username" placeholder="예: hong123">
+        </div>
+        <div id="regCheckMsg" class="auth-msg"></div>
+        <div class="auth-field">
+          <label for="regPass">비밀번호 (4자 이상)</label>
+          <input id="regPass" type="password" autocomplete="new-password" placeholder="비밀번호 입력">
+        </div>
+        <div class="auth-field">
+          <label for="regPass2">비밀번호 확인</label>
+          <input id="regPass2" type="password" autocomplete="new-password" placeholder="비밀번호 다시 입력">
+        </div>
+        <div id="regErrMsg" class="auth-msg err"></div>
+        <button type="button" class="btn-auth-submit" id="btnRegSubmit">현재 입력한 자료 저장하기</button>
+        <div class="hint">지금 화면에 테스트로 입력해 둔 종목·예수금이 이 아이디에 저장되고, 이 기기에서는 다음부터 자동 로그인됩니다.</div>
+      </div>
+      <div id="authFormLogin" style="display:none;">
+        <div class="auth-field">
+          <label for="loginUser">아이디</label>
+          <input id="loginUser" type="text" autocomplete="username" placeholder="저장한 아이디">
+        </div>
+        <div class="auth-field">
+          <label for="loginPass">비밀번호</label>
+          <input id="loginPass" type="password" autocomplete="current-password" placeholder="비밀번호">
+        </div>
+        <div id="loginErrMsg" class="auth-msg err"></div>
+        <button type="button" class="btn-auth-submit" id="btnLoginSubmit">로그인하고 내 자료 불러오기</button>
+        <div class="hint">아이디와 비밀번호만 있으면 PC나 다른 폰에서도 내 자료를 불러와 수정할 수 있어요.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const BUILTINS = ["QQQ", "SOXX", "SPY", "069500", "229200", "QLD", "TQQQ", "SOXL", "SCHD"];
+  const DEFAULTS = {
+    fx: 1325,
+    cashMode: "auto",
+    initKrw: 0,
+    initUsd: 0,
+    addKrw: 0,
+    addUsd: 0,
+    manualKrw: 0,
+    manualUsd: 0,
+    bufferPct: 0,
+    watch: ["QQQ", "SOXX", "SPY", "069500"],
+    holdings: []
+  };
+
+  function getNum(k, fb) {
+    const v = localStorage.getItem(k);
+    if (v === null || v === "") return fb;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fb;
+  }
+  function getStr(k, fb) {
+    const v = localStorage.getItem(k);
+    return v === null ? fb : v;
+  }
+  function getArr(k, fb) {
+    const v = localStorage.getItem(k);
+    if (!v) return fb.slice();
+    try { const a = JSON.parse(v); return Array.isArray(a) ? a : fb.slice(); } catch(e) { return fb.slice(); }
+  }
+  function loadHoldings() {
+    const raw = localStorage.getItem("ma5_holding_ids");
+    if (raw === null) return [];
+    try {
+      const ids = JSON.parse(raw);
+      if (!Array.isArray(ids)) return [];
+      const out = [];
+      for (const id of ids) {
+        const item = localStorage.getItem("ma5_h_" + id);
+        if (item) { try { out.push(JSON.parse(item)); } catch(e) {} }
+      }
+      return out;
+    } catch(e) { return DEFAULTS.holdings.map(h => ({ ...h })); }
+  }
+
+  let state = {
+    fx: getNum("ma5_fx_rate", DEFAULTS.fx),
+    cashMode: getStr("ma5_cash_mode", DEFAULTS.cashMode),
+    initKrw: getNum("ma5_init_krw", DEFAULTS.initKrw),
+    initUsd: getNum("ma5_init_usd", DEFAULTS.initUsd),
+    addKrw: getNum("ma5_add_krw", DEFAULTS.addKrw),
+    addUsd: getNum("ma5_add_usd", DEFAULTS.addUsd),
+    manualKrw: getNum("ma5_manual_krw", DEFAULTS.manualKrw),
+    manualUsd: getNum("ma5_manual_usd", DEFAULTS.manualUsd),
+    bufferPct: getNum("ma5_buffer_pct", DEFAULTS.bufferPct),
+    watch: getArr("ma5_watch_list", DEFAULTS.watch),
+    holdings: loadHoldings()
+  };
+  let marketData = null;
+
+  function saveHoldingsIndex() { localStorage.setItem("ma5_holding_ids", JSON.stringify(state.holdings.map(h => h.id))); scheduleCloudSave(); }
+  function saveHolding(h) { saveHoldingsIndex(); localStorage.setItem("ma5_h_" + h.id, JSON.stringify(h)); scheduleCloudSave(); }
+  function saveWatch() { localStorage.setItem("ma5_watch_list", JSON.stringify(state.watch)); scheduleCloudSave(); }
+
+  const fmtKRW = n => Math.round(n).toLocaleString("ko-KR") + "원";
+  const fmtSignedKRW = n => (n >= 0 ? "+" : "") + Math.round(n).toLocaleString("ko-KR") + "원";
+  const fmtPrice = (val, cur) => val == null ? "-" : (cur === "KRW" ? fmtKRW(val) : "$" + Number(val).toFixed(2));
+
+  function evalVix(v) {
+    if (v == null) return { txt: "-", cls: "st-mid" };
+    if (v < 15) return { txt: "안정", cls: "st-safe" };
+    if (v < 20) return { txt: "보통", cls: "st-mid" };
+    if (v < 30) return { txt: "경계", cls: "st-warn" };
+    return { txt: "공포", cls: "st-danger" };
+  }
+  function evalFG(s) {
+    if (s == null) return { txt: "-", cls: "st-mid" };
+    if (s <= 25) return { txt: "극단공포", cls: "st-danger" };
+    if (s <= 45) return { txt: "공포", cls: "st-warn" };
+    if (s <= 55) return { txt: "중립", cls: "st-mid" };
+    if (s <= 75) return { txt: "탐욕", cls: "st-safe" };
+    return { txt: "극단탐욕", cls: "st-danger" };
+  }
+  function evalTnx(v) {
+    if (v == null) return { txt: "-", cls: "st-mid" };
+    if (v < 3.8) return { txt: "완화", cls: "st-safe" };
+    if (v < 4.3) return { txt: "보통", cls: "st-mid" };
+    if (v < 4.6) return { txt: "부담", cls: "st-warn" };
+    return { txt: "고금리", cls: "st-danger" };
+  }
+  function evalRsi(v) {
+    if (v == null) return { txt: "-", cls: "st-mid" };
+    if (v <= 30) return { txt: "과매도", cls: "st-safe" };
+    if (v <= 45) return { txt: "약세", cls: "st-warn" };
+    if (v <= 65) return { txt: "중립", cls: "st-mid" };
+    if (v < 70) return { txt: "강세", cls: "st-safe" };
+    return { txt: "과매수", cls: "st-danger" };
+  }
+
+  function computeFund() {
+    let costKRW = 0, valKRW = 0;
+    for (const h of state.holdings) {
+      const mult = h.currency === "USD" ? state.fx : 1;
+      costKRW += (Number(h.qty) || 0) * (Number(h.avg) || 0) * mult;
+      valKRW += (Number(h.qty) || 0) * (Number(h.cur) || 0) * mult;
+    }
+    const autoTotalInput = (state.initKrw + state.initUsd * state.fx) + (state.addKrw + state.addUsd * state.fx);
+    const autoCash = autoTotalInput - costKRW;
+    const manualTotal = state.manualKrw + (state.manualUsd * state.fx);
+    const cash = state.cashMode === "manual" ? manualTotal : autoCash;
+    const total = valKRW + cash;
+    const pnl = valKRW - costKRW;
+    const pnlPct = costKRW > 0 ? (pnl / costKRW) * 100 : 0;
+    const sPct = total > 0 ? Math.max(0, Math.min(100, (valKRW / total) * 100)) : 0;
+    const cPct = total > 0 ? Math.max(0, 100 - sPct) : 0;
+    return { costKRW, valKRW, autoTotalInput, autoCash, manualTotal, cash, total, pnl, pnlPct, sPct, cPct };
+  }
+
+  function renderFund() {
+    const m = computeFund();
+    const pnlStr = `${fmtSignedKRW(m.pnl)} (${m.pnlPct >= 0 ? "+" : ""}${m.pnlPct.toFixed(1)}%)`;
+    const pnlCls = "fund-pnl num " + (m.pnl >= 0 ? "pos" : "neg");
+
+    document.getElementById("dashTot").textContent = fmtKRW(m.total);
+    document.getElementById("dashPnl").textContent = pnlStr;
+    document.getElementById("dashPnl").className = pnlCls;
+    document.getElementById("dashBarStock").style.width = m.sPct + "%";
+    document.getElementById("dashBarCash").style.width = m.cPct + "%";
+    document.getElementById("dashStockTxt").textContent = `주식 ${m.sPct.toFixed(1)}% (${fmtKRW(m.valKRW)})`;
+    document.getElementById("dashCashTxt").textContent = `현금 ${m.cPct.toFixed(1)}% (${fmtKRW(m.cash)})`;
+
+    document.getElementById("compModeBadge").textContent = state.cashMode === "manual" ? "수기 입력" : "자동 계산";
+    document.getElementById("compTot").textContent = fmtKRW(m.total);
+    document.getElementById("compPnl").textContent = `평가손익 ${pnlStr}`;
+    document.getElementById("compPnl").className = pnlCls;
+    document.getElementById("compBarStock").style.width = m.sPct + "%";
+    document.getElementById("compBarCash").style.width = m.cPct + "%";
+    document.getElementById("compStockTxt").textContent = `주식 ${m.sPct.toFixed(1)}% (${fmtKRW(m.valKRW)})`;
+    document.getElementById("compCashTxt").textContent = `현금 ${m.cPct.toFixed(1)}% (${fmtKRW(m.cash)})`;
+
+    document.getElementById("autoTotalInput").textContent = fmtKRW(m.autoTotalInput);
+    document.getElementById("autoCost").textContent = fmtKRW(m.costKRW);
+    document.getElementById("autoCash").textContent = fmtKRW(m.autoCash);
+    document.getElementById("manualTotalKrw").textContent = fmtKRW(m.manualTotal);
+    const autoHint = document.getElementById("autoInitHint");
+    if (autoHint) {
+      autoHint.textContent = `초기 예수금은 수기 입력(${fmtKRW(state.manualKrw)} / $${Number(state.manualUsd).toLocaleString("en-US")})에 보유종목 매수원금을 더한 기준 금액입니다. 추가 예수금만 입력하시면 현재 예수금이 자동 계산됩니다.`;
+    }
+
+    renderPieChart(m);
+  }
+
+  function renderPieChart(m) {
+    const wrap = document.getElementById("pieWrap");
+    const tag = document.getElementById("pieTotalTag");
+    if (!wrap) return;
+    const COLORS = ["#3b82f6", "#8b5cf6", "#f59e0b", "#ec4899", "#06b6d4", "#6366f1", "#f43f5e", "#14b8a6"];
+    const slices = [];
+    let colorIdx = 0;
+    const grouped = {};
+    for (const h of state.holdings) {
+      const mult = h.currency === "USD" ? state.fx : 1;
+      const val = Math.max(0, (Number(h.qty) || 0) * (Number(h.cur) || 0) * mult);
+      if (val <= 0) continue;
+      const name = (h.ticker || "종목").trim().toUpperCase() || "종목";
+      grouped[name] = (grouped[name] || 0) + val;
+    }
+    Object.keys(grouped).forEach(name => {
+      slices.push({ name, val: grouped[name], color: COLORS[colorIdx++ % COLORS.length] });
+    });
+    slices.sort((a, b) => b.val - a.val);
+    if (m.cash > 0) {
+      slices.push({ name: "예수금(현금)", val: m.cash, color: "#10b981", isCash: true });
+    }
+
+    const sum = slices.reduce((acc, s) => acc + s.val, 0);
+    tag.textContent = sum > 0 ? fmtKRW(sum) : "0원";
+    if (sum <= 0) {
+      wrap.innerHTML = `<div class="hint" style="margin:8px 0;">종목 평가액이나 예수금을 입력하면 비중 그래프가 표시됩니다.</div>`;
+      return;
+    }
+
+    const W = 380, H = 240, cx = 190, cy = 120, r = 54, strokeW = 24;
+    const circ = 2 * Math.PI * r;
+    let offset = 0;
+    let accAngle = -Math.PI / 2;
+
+    // 비중 10% 이상인 종목 + 예수금(10% 이상)만 지시선 라벨 대상으로 지정
+    const labelsLeft = [];
+    const labelsRight = [];
+
+    const circles = slices.map(s => {
+      const frac = s.val / sum;
+      const len = frac * circ;
+      const dash = `${len} ${circ - len}`;
+      const el = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${strokeW}" stroke-dasharray="${dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" />`;
+      const sweep = frac * 2 * Math.PI;
+      const midAngle = accAngle + sweep / 2;
+      offset += len;
+      accAngle += sweep;
+
+      if (frac >= 0.10) {
+        const cosA = Math.cos(midAngle);
+        const sinA = Math.sin(midAngle);
+        const rStart = r + strokeW / 2 + 2;
+        const rElbow = r + strokeW / 2 + 15;
+        const item = {
+          name: s.isCash ? "예수금" : s.name,
+          pct: (frac * 100).toFixed(1) + "%",
+          color: s.color,
+          x1: cx + rStart * cosA,
+          y1: cy + rStart * sinA,
+          x2: cx + rElbow * cosA,
+          y2: cy + rElbow * sinA,
+          isRight: cosA >= 0
+        };
+        if (item.isRight) labelsRight.push(item);
+        else labelsLeft.push(item);
+      }
+      return el;
+    }).join("");
+
+    // 같은 쪽 라벨끼리 Y좌표 겹침 방지
+    function spreadLabels(arr) {
+      arr.sort((a, b) => a.y2 - b.y2);
+      const minGap = 24;
+      for (let i = 1; i < arr.length; i++) {
+        if (arr[i].y2 - arr[i - 1].y2 < minGap) {
+          arr[i].y2 = arr[i - 1].y2 + minGap;
+        }
+      }
+      if (arr.length > 0 && arr[arr.length - 1].y2 > H - 14) {
+        arr[arr.length - 1].y2 = H - 14;
+        for (let i = arr.length - 2; i >= 0; i--) {
+          if (arr[i + 1].y2 - arr[i].y2 < minGap) {
+            arr[i].y2 = arr[i + 1].y2 - minGap;
+          }
+        }
+      }
+      if (arr.length > 0 && arr[0].y2 < 14) {
+        arr[0].y2 = 14;
+      }
+    }
+    spreadLabels(labelsRight);
+    spreadLabels(labelsLeft);
+
+    const drawCallout = item => {
+      const tx = item.isRight ? cx + 92 : cx - 92;
+      const lx = item.isRight ? tx - 4 : tx + 4;
+      const anchor = item.isRight ? "start" : "end";
+      return `
+        <polyline points="${item.x1.toFixed(1)},${item.y1.toFixed(1)} ${item.x2.toFixed(1)},${item.y2.toFixed(1)} ${lx.toFixed(1)},${item.y2.toFixed(1)}"
+          fill="none" stroke="${item.color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="${item.x1.toFixed(1)}" cy="${item.y1.toFixed(1)}" r="2.5" fill="${item.color}" />
+        <text x="${tx}" y="${(item.y2 - 2).toFixed(1)}" text-anchor="${anchor}" fill="var(--text)" font-size="11.5" font-weight="800" font-family="var(--sans)">${item.name}</text>
+        <text x="${tx}" y="${(item.y2 + 11).toFixed(1)}" text-anchor="${anchor}" fill="${item.color}" font-size="11" font-weight="800" font-family="var(--mono)">${item.pct}</text>
+      `;
+    };
+    const callouts = [...labelsRight, ...labelsLeft].map(drawCallout).join("");
+
+    const legend = slices.map(s => {
+      const pct = (s.val / sum) * 100;
+      return `
+        <div class="pie-item">
+          <div class="pie-left"><span class="pie-swatch" style="background:${s.color};"></span><span>${s.name}</span></div>
+          <div class="pie-right"><div class="pie-pct num">${pct.toFixed(1)}%</div><div class="pie-amt num">${fmtKRW(s.val)}</div></div>
+        </div>
+      `;
+    }).join("");
+
+    const negNote = m.cash < 0 ? `<div class="hint" style="width:100%;margin-top:2px;">* 예수금이 마이너스(${fmtKRW(m.cash)})라 보유 종목 비중만 표시했습니다.</div>` : "";
+    wrap.innerHTML = `
+      <div class="pie-box">
+        <svg viewBox="0 0 ${W} ${H}">
+          ${circles}
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-weight="700" font-family="var(--sans)">주식 비중</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--text)" font-size="15" font-weight="800" font-family="var(--mono)">${m.sPct.toFixed(1)}%</text>
+          ${callouts}
+        </svg>
+      </div>
+      <div class="pie-legend">${legend}</div>
+      ${negNote}
+    `;
+  }
+
+  function renderFilterUI() {
+    document.querySelectorAll(".seg-btn[data-buf]").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.buf) === state.bufferPct);
+    });
+    const tag = document.getElementById("filterTag");
+    const note = document.getElementById("filterNote");
+    if (state.bufferPct === 0) {
+      tag.textContent = "원칙대로 (0%)";
+      note.textContent = "주봉 5주선 위면 보유, 아래면 현금 대피로 판정합니다.";
+    } else if (state.bufferPct === 1) {
+      tag.textContent = "횡보 필터 (±1%)";
+      note.textContent = "5주선 ±1% 안쪽 잦은 흔들림은 '횡보 관망'으로 걸러내 사팔사팔을 줄입니다.";
+    } else {
+      tag.textContent = "보수 필터 (±2%)";
+      note.textContent = "5주선 ±2% 이상 확실히 벗어날 때만 매매 신호를 냅니다.";
+    }
+  }
+
+  function renderWatchVisibility() {
+    document.querySelectorAll("#staticCards .ma-card").forEach(el => {
+      el.classList.toggle("hidden", !state.watch.includes(el.dataset.sym));
+    });
+    document.querySelectorAll("#presetChips .p-chip").forEach(el => {
+      el.classList.toggle("on", state.watch.includes(el.dataset.pick));
+    });
+  }
+
+  function applyCardMetrics(el, it) {
+    const badge = el.querySelector("[data-badge]");
+    const curEl = el.querySelector("[data-cur]");
+    const ma5El = el.querySelector("[data-ma5]");
+    const diffEl = el.querySelector("[data-diff]");
+    const dotEl = el.querySelector("[data-dot]");
+    const levEl = el.querySelector("[data-lev]");
+
+    if (!it || it.error) {
+      badge.textContent = "조회 실패"; badge.className = "badge hold";
+      return;
+    }
+    const d = it.diff_pct;
+    if (state.bufferPct > 0 && Math.abs(d) < state.bufferPct) {
+      badge.textContent = "횡보 관망"; badge.className = "badge hold";
+    } else if (d >= 0) {
+      badge.textContent = "5주선 위 · 보유"; badge.className = "badge buy";
+    } else {
+      badge.textContent = "5주선 아래 · 현금"; badge.className = "badge cash";
+    }
+    if (it.lev && levEl) levEl.innerHTML = `연동: <strong>${it.lev}</strong> ${fmtPrice(it.lev_price, it.currency)}`;
+    curEl.textContent = fmtPrice(it.price, it.currency);
+    ma5El.textContent = fmtPrice(it.ma5, it.currency);
+    const dotColor = d >= 0 ? "var(--green)" : "var(--red)";
+    diffEl.textContent = `${d >= 0 ? "+" : ""}${d.toFixed(2)}%`;
+    diffEl.style.color = dotColor;
+    dotEl.style.left = Math.max(4, Math.min(96, 50 + d * 4)) + "%";
+    dotEl.style.background = dotColor;
+  }
+
+  function renderMarket() {
+    renderWatchVisibility();
+    if (!marketData) return;
+    const ind = marketData.indicators || {};
+    const vixS = evalVix(ind.vix);
+    const fgScore = ind.fear_greed ? ind.fear_greed.score : null;
+    const fgS = evalFG(fgScore);
+    const tnxS = evalTnx(ind.tnx);
+    const rsiQ = ind.rsi_qqq;
+    const rsiS = evalRsi(rsiQ);
+
+    document.getElementById("vVix").textContent = ind.vix != null ? ind.vix.toFixed(1) : "-";
+    document.getElementById("sVix").className = "s " + vixS.cls;
+    document.getElementById("sVix").innerHTML = `<span class="dot" style="background:currentColor;"></span>${vixS.txt}`;
+
+    document.getElementById("vFg").textContent = fgScore != null ? Math.round(fgScore) : "-";
+    document.getElementById("sFg").className = "s " + fgS.cls;
+    document.getElementById("sFg").innerHTML = `<span class="dot" style="background:currentColor;"></span>${fgS.txt}`;
+
+    document.getElementById("vTnx").textContent = ind.tnx != null ? ind.tnx.toFixed(2) + "%" : "-";
+    document.getElementById("sTnx").className = "s " + tnxS.cls;
+    document.getElementById("sTnx").innerHTML = `<span class="dot" style="background:currentColor;"></span>${tnxS.txt}`;
+
+    document.getElementById("vRsi").textContent = rsiQ != null ? rsiQ.toFixed(1) : "-";
+    document.getElementById("sRsi").className = "s " + rsiS.cls;
+    document.getElementById("sRsi").innerHTML = `<span class="dot" style="background:currentColor;"></span>${rsiS.txt}`;
+
+    const bySym = {};
+    (marketData.items || []).forEach(it => { bySym[it.base] = it; });
+
+    document.querySelectorAll("#staticCards .ma-card").forEach(el => {
+      if (state.watch.includes(el.dataset.sym)) applyCardMetrics(el, bySym[el.dataset.sym]);
+    });
+
+    const customWrap = document.getElementById("customCards");
+    customWrap.innerHTML = "";
+    state.watch.filter(s => !BUILTINS.includes(s)).forEach(sym => {
+      const it = bySym[sym];
+      const div = document.createElement("div");
+      div.className = "ma-card";
+      div.innerHTML = `
+        <div class="ma-top">
+          <div><div class="ma-title">${sym} <span style="font-size:12px;color:var(--muted);font-weight:600;">(${it && it.label ? it.label : "사용자 추가"})</span></div><div class="ma-sub" data-lev>사용자 추가 지수</div></div>
+          <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x">✕</button></div>
+        </div>
+        <div class="ma-nums">
+          <div><div class="lbl">현재가</div><div class="val num" data-cur>-</div></div>
+          <div><div class="lbl">5주선</div><div class="val num" data-ma5>-</div></div>
+          <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
+        </div>
+        <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><span>직접 추가 종목</span></div>
+      `;
+      div.querySelector(".btn-x").addEventListener("click", () => {
+        state.watch = state.watch.filter(x => x !== sym);
+        saveWatch(); renderMarket();
+      });
+      applyCardMetrics(div, it);
+      customWrap.appendChild(div);
+    });
+  }
+
+  function renderHoldings() {
+    const list = document.getElementById("holdingsList");
+    document.getElementById("holdingsCount").textContent = `${state.holdings.length}종목`;
+    list.innerHTML = "";
+    state.holdings.forEach((h, idx) => {
+      const row = document.createElement("div");
+      row.className = "holding-row";
+      const mult = h.currency === "USD" ? state.fx : 1;
+      const val = (Number(h.qty) || 0) * (Number(h.cur) || 0) * mult;
+      const cost = (Number(h.qty) || 0) * (Number(h.avg) || 0) * mult;
+      const pnl = val - cost;
+      const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
+
+      row.innerHTML = `
+        <div class="holding-top">
+          <div class="field"><label>종목/티커</label><input type="text" class="txt" data-k="ticker" value="${h.ticker || ""}" placeholder="SOXL / 069500"></div>
+          <div class="field"><label>통화</label><select data-k="currency"><option value="USD" ${h.currency === "USD" ? "selected" : ""}>USD ($)</option><option value="KRW" ${h.currency === "KRW" ? "selected" : ""}>KRW (원)</option></select></div>
+          <button type="button" class="btn-del" style="margin-top:16px;">삭제</button>
+        </div>
+        <div class="holding-nums">
+          <div class="field"><label>평단가</label><input type="number" step="any" data-k="avg" value="${h.avg}"></div>
+          <div class="field"><label>수량</label><input type="number" step="any" data-k="qty" value="${h.qty}"></div>
+          <div class="field"><label>현재가</label><input type="number" step="any" data-k="cur" value="${h.cur}"></div>
+        </div>
+        <div class="holding-foot">
+          <span>평가액 <strong class="num">${fmtKRW(val)}</strong></span>
+          <span class="num ${pnl >= 0 ? "pos" : "neg"}">${fmtSignedKRW(pnl)} (${pnlPct >= 0 ? "+" : ""}${pnlPct.toFixed(1)}%)</span>
+        </div>
+      `;
+      row.querySelectorAll("input, select").forEach(el => {
+        el.addEventListener("input", () => {
+          const k = el.dataset.k;
+          if (k === "ticker") h[k] = el.value.trim().toUpperCase();
+          else if (k === "currency") h[k] = el.value;
+          else h[k] = Number(el.value) || 0;
+          saveHolding(h);
+          const mult2 = h.currency === "USD" ? state.fx : 1;
+          const v2 = (Number(h.qty) || 0) * (Number(h.cur) || 0) * mult2;
+          const c2 = (Number(h.qty) || 0) * (Number(h.avg) || 0) * mult2;
+          const p2 = v2 - c2;
+          const pp2 = c2 > 0 ? (p2 / c2) * 100 : 0;
+          row.querySelector(".holding-foot").innerHTML = `<span>평가액 <strong class="num">${fmtKRW(v2)}</strong></span><span class="num ${p2 >= 0 ? "pos" : "neg"}">${fmtSignedKRW(p2)} (${pp2 >= 0 ? "+" : ""}${pp2.toFixed(1)}%)</span>`;
+          if (state.cashMode === "manual") syncManualToInitial();
+          renderFund();
+        });
+      });
+      row.querySelector(".btn-del").addEventListener("click", () => {
+        state.holdings.splice(idx, 1);
+        localStorage.removeItem("ma5_h_" + h.id);
+        saveHoldingsIndex();
+        if (state.cashMode === "manual") syncManualToInitial();
+        renderHoldings();
+        renderFund();
+      });
+      list.appendChild(row);
+    });
+  }
+
+  function syncInputs() {
+    document.getElementById("inFx").value = state.fx;
+    document.getElementById("inInitKrw").value = state.initKrw;
+    document.getElementById("inInitUsd").value = state.initUsd;
+    document.getElementById("inAddKrw").value = state.addKrw;
+    document.getElementById("inAddUsd").value = state.addUsd;
+    document.getElementById("inManualKrw").value = state.manualKrw;
+    document.getElementById("inManualUsd").value = state.manualUsd;
+    const isManual = state.cashMode === "manual";
+    document.getElementById("btnCashAuto").classList.toggle("active", !isManual);
+    document.getElementById("btnCashManual").classList.toggle("active", isManual);
+    document.getElementById("cashAutoView").style.display = isManual ? "none" : "block";
+    document.getElementById("cashManualView").style.display = isManual ? "block" : "none";
+  }
+
+  async function refreshAll() {
+    const btn = document.getElementById("btnRefresh");
+    const status = document.getElementById("statusLine");
+    btn.classList.add("loading");
+    btn.textContent = "조회 중...";
+    try {
+      const syms = state.holdings.map(h => h.ticker).filter(Boolean);
+      const res = await fetch("api/dashboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ watch: state.watch, holdings: syms })
+      }).then(r => r.json());
+      if (res.ok) {
+        marketData = res;
+        if (res.fx_rate) {
+          state.fx = res.fx_rate;
+          document.getElementById("inFx").value = state.fx;
+        }
+        if (res.quotes) {
+          state.holdings.forEach(h => {
+            const q = res.quotes[(h.ticker || "").trim().toUpperCase()];
+            if (q && q.price) {
+              h.cur = q.price;
+              if (q.currency === "KRW" || q.currency === "USD") h.currency = q.currency;
+              saveHolding(h);
+            }
+          });
+        }
+        const now = new Date();
+        status.textContent = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")} 조회 · 환율 ${state.fx.toLocaleString("ko-KR")}원`;
+        renderMarket();
+        renderHoldings();
+        renderFund();
+      }
+    } catch (e) {
+      status.textContent = "시세 조회 실패 — 새로고침을 눌러 주세요";
+    } finally {
+      btn.classList.remove("loading");
+      btn.textContent = "🔄 새로고침";
+    }
+  }
+
+  function openTab(tabName) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabName));
+  }
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => openTab(b.dataset.tab)));
+  document.getElementById("dashFundBanner").addEventListener("click", () => openTab("compass"));
+
+  document.querySelectorAll(".seg-btn[data-buf]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.bufferPct = Number(btn.dataset.buf);
+      localStorage.setItem("ma5_buffer_pct", String(state.bufferPct)); scheduleCloudSave();
+      renderFilterUI(); renderMarket();
+    });
+  });
+
+  // Delete / toggle watch items
+  document.querySelectorAll("#staticCards [data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sym = btn.dataset.del;
+      state.watch = state.watch.filter(x => x !== sym);
+      saveWatch(); renderMarket();
+    });
+  });
+  document.querySelectorAll("#presetChips .p-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sym = btn.dataset.pick;
+      if (state.watch.includes(sym)) state.watch = state.watch.filter(x => x !== sym);
+      else { state.watch.push(sym); refreshAll(); }
+      saveWatch(); renderMarket();
+    });
+  });
+  document.getElementById("btnAddWatch").addEventListener("click", () => {
+    const inp = document.getElementById("inAddWatch");
+    const sym = inp.value.trim().toUpperCase();
+    if (!sym) return;
+    if (!state.watch.includes(sym)) {
+      state.watch.push(sym);
+      saveWatch();
+      refreshAll();
+    }
+    inp.value = "";
+  });
+
+  // Cash bindings
+  const bindNum = (id, key, prop) => {
+    document.getElementById(id).addEventListener("input", e => {
+      state[prop] = Number(e.target.value) || 0;
+      localStorage.setItem(key, String(state[prop])); scheduleCloudSave();
+      if (prop === "fx") renderHoldings();
+      renderFund();
+    });
+  };
+  bindNum("inFx", "ma5_fx_rate", "fx");
+  bindNum("inInitKrw", "ma5_init_krw", "initKrw");
+  bindNum("inInitUsd", "ma5_init_usd", "initUsd");
+  bindNum("inAddKrw", "ma5_add_krw", "addKrw");
+  bindNum("inAddUsd", "ma5_add_usd", "addUsd");
+  bindNum("inManualKrw", "ma5_manual_krw", "manualKrw");
+  bindNum("inManualUsd", "ma5_manual_usd", "manualUsd");
+
+  function syncManualToInitial() {
+    let costKrw = 0, costUsd = 0;
+    for (const h of state.holdings) {
+      const c = (Number(h.qty) || 0) * (Number(h.avg) || 0);
+      if (h.currency === "USD") costUsd += c;
+      else costKrw += c;
+    }
+    state.initKrw = Math.round(state.manualKrw + costKrw);
+    state.initUsd = Number((state.manualUsd + costUsd).toFixed(2));
+    state.addKrw = 0;
+    state.addUsd = 0;
+    localStorage.setItem("ma5_init_krw", String(state.initKrw));
+    localStorage.setItem("ma5_init_usd", String(state.initUsd));
+    localStorage.setItem("ma5_add_krw", "0");
+    localStorage.setItem("ma5_add_usd", "0");
+    document.getElementById("inInitKrw").value = state.initKrw;
+    document.getElementById("inInitUsd").value = state.initUsd;
+    document.getElementById("inAddKrw").value = 0;
+    document.getElementById("inAddUsd").value = 0;
+  }
+  document.getElementById("inManualKrw").addEventListener("input", syncManualToInitial);
+  document.getElementById("inManualUsd").addEventListener("input", syncManualToInitial);
+
+  document.getElementById("btnCashAuto").addEventListener("click", () => {
+    if (state.cashMode === "manual" || localStorage.getItem("ma5_init_krw") === null) {
+      syncManualToInitial();
+    }
+    state.cashMode = "auto"; localStorage.setItem("ma5_cash_mode", "auto"); scheduleCloudSave();
+    syncInputs(); renderFund();
+  });
+  document.getElementById("btnCashManual").addEventListener("click", () => {
+    state.cashMode = "manual"; localStorage.setItem("ma5_cash_mode", "manual"); scheduleCloudSave();
+    syncInputs(); renderFund();
+  });
+  document.getElementById("btnAddRow").addEventListener("click", () => {
+    const id = "c" + Date.now().toString(36);
+    const newH = { id, ticker: "", currency: "USD", avg: 0, qty: 0, cur: 0 };
+    state.holdings.push(newH); saveHolding(newH); renderHoldings(); renderFund();
+  });
+
+  document.getElementById("btnRefresh").addEventListener("click", refreshAll);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshAll();
+  });
+
+  const TOKEN_KEY = "ma5_auth_token";
+  let authUser = null;
+  let saveTimer = null;
+  let regAvailable = false;
+  let checkTimer = null;
+
+  function serializePortfolio() {
+    return {
+      fx: state.fx,
+      cashMode: state.cashMode,
+      initKrw: state.initKrw,
+      initUsd: state.initUsd,
+      addKrw: state.addKrw,
+      addUsd: state.addUsd,
+      manualKrw: state.manualKrw,
+      manualUsd: state.manualUsd,
+      bufferPct: state.bufferPct,
+      watch: state.watch,
+      holdings: state.holdings
+    };
+  }
+
+  function applyPortfolioToLocal(p) {
+    if (!p || typeof p !== "object") return;
+    state.fx = Number(p.fx) || DEFAULTS.fx;
+    state.cashMode = p.cashMode === "manual" ? "manual" : "auto";
+    state.initKrw = Number(p.initKrw) || 0;
+    state.initUsd = Number(p.initUsd) || 0;
+    state.addKrw = Number(p.addKrw) || 0;
+    state.addUsd = Number(p.addUsd) || 0;
+    state.manualKrw = Number(p.manualKrw) || 0;
+    state.manualUsd = Number(p.manualUsd) || 0;
+    state.bufferPct = Number(p.bufferPct) || 0;
+    state.watch = Array.isArray(p.watch) && p.watch.length ? p.watch : DEFAULTS.watch.slice();
+    state.holdings = Array.isArray(p.holdings) ? p.holdings.map(h => ({ ...h })) : [];
+
+    localStorage.setItem("ma5_fx_rate", String(state.fx));
+    localStorage.setItem("ma5_cash_mode", state.cashMode);
+    localStorage.setItem("ma5_init_krw", String(state.initKrw));
+    localStorage.setItem("ma5_init_usd", String(state.initUsd));
+    localStorage.setItem("ma5_add_krw", String(state.addKrw));
+    localStorage.setItem("ma5_add_usd", String(state.addUsd));
+    localStorage.setItem("ma5_manual_krw", String(state.manualKrw));
+    localStorage.setItem("ma5_manual_usd", String(state.manualUsd));
+    localStorage.setItem("ma5_buffer_pct", String(state.bufferPct));
+    localStorage.setItem("ma5_watch_list", JSON.stringify(state.watch));
+    localStorage.setItem("ma5_holding_ids", JSON.stringify(state.holdings.map(h => h.id)));
+    state.holdings.forEach(h => localStorage.setItem("ma5_h_" + h.id, JSON.stringify(h)));
+  }
+
+  function updateAuthUI(statusText) {
+    const btnOpen = document.getElementById("btnOpenAuth");
+    const pill = document.getElementById("userPill");
+    const lbl = document.getElementById("userLabel");
+    const btnOut = document.getElementById("btnLogout");
+    const cloud = document.getElementById("cloudStatus");
+    if (authUser) {
+      btnOpen.style.display = "none";
+      pill.style.display = "inline-flex";
+      lbl.textContent = authUser;
+      btnOut.style.display = "inline-block";
+      cloud.className = "cloud-badge";
+      cloud.textContent = statusText || " · 자동 저장됨 ✓";
+    } else {
+      btnOpen.style.display = "inline-block";
+      pill.style.display = "none";
+      btnOut.style.display = "none";
+      cloud.className = "cloud-badge guest";
+      cloud.textContent = " · 비로그인 체험 중";
+    }
+  }
+
+  function scheduleCloudSave() {
+    if (!authUser) return;
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return;
+    updateAuthUI(" · 저장 중...");
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/portfolio", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({ portfolio: serializePortfolio() })
+        }).then(r => r.json());
+        if (res.ok) updateAuthUI(" · 자동 저장됨 ✓");
+        else updateAuthUI(" · 저장 실패");
+      } catch (e) {
+        updateAuthUI(" · 저장 오류");
+      }
+    }, 650);
+  }
+
+  function openAuthModal(mode) {
+    document.getElementById("regErrMsg").textContent = "";
+    document.getElementById("loginErrMsg").textContent = "";
+    const isReg = mode !== "login";
+    document.getElementById("tabRegBtn").classList.toggle("active", isReg);
+    document.getElementById("tabLoginBtn").classList.toggle("active", !isReg);
+    document.getElementById("authFormReg").style.display = isReg ? "block" : "none";
+    document.getElementById("authFormLogin").style.display = isReg ? "none" : "block";
+    document.getElementById("authModal").classList.add("open");
+  }
+  function closeAuthModal() {
+    document.getElementById("authModal").classList.remove("open");
+  }
+
+  document.getElementById("btnOpenAuth").addEventListener("click", () => openAuthModal("reg"));
+  document.getElementById("btnCloseAuth").addEventListener("click", closeAuthModal);
+  document.getElementById("authModal").addEventListener("click", e => {
+    if (e.target.id === "authModal") closeAuthModal();
+  });
+  document.getElementById("tabRegBtn").addEventListener("click", () => openAuthModal("reg"));
+  document.getElementById("tabLoginBtn").addEventListener("click", () => openAuthModal("login"));
+
+  document.getElementById("regUser").addEventListener("input", e => {
+    const val = e.target.value.trim();
+    const msg = document.getElementById("regCheckMsg");
+    regAvailable = false;
+    if (!val) { msg.textContent = ""; msg.className = "auth-msg"; return; }
+    if (checkTimer) clearTimeout(checkTimer);
+    checkTimer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/auth?action=check&username=" + encodeURIComponent(val)).then(r => r.json());
+        if (res.available) {
+          regAvailable = true;
+          msg.className = "auth-msg ok";
+          msg.textContent = "사용 가능한 아이디예요 ✓";
+        } else {
+          regAvailable = false;
+          msg.className = "auth-msg err";
+          msg.textContent = res.reason || "사용할 수 없는 아이디예요.";
+        }
+      } catch (err) {
+        msg.textContent = "";
+      }
+    }, 300);
+  });
+
+  document.getElementById("btnRegSubmit").addEventListener("click", async () => {
+    const u = document.getElementById("regUser").value.trim();
+    const p1 = document.getElementById("regPass").value;
+    const p2 = document.getElementById("regPass2").value;
+    const err = document.getElementById("regErrMsg");
+    err.textContent = "";
+    if (!u) { err.textContent = "아이디를 입력해 주세요."; return; }
+    if (p1.length < 4) { err.textContent = "비밀번호는 4자 이상 입력해 주세요."; return; }
+    if (p1 !== p2) { err.textContent = "비밀번호가 서로 달라요."; return; }
+    const btn = document.getElementById("btnRegSubmit");
+    btn.disabled = true; btn.textContent = "저장 중...";
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "register",
+          username: u,
+          password: p1,
+          portfolio: serializePortfolio()
+        })
+      }).then(r => r.json());
+      if (res.ok && res.token) {
+        localStorage.setItem(TOKEN_KEY, res.token);
+        authUser = res.username;
+        updateAuthUI(" · 저장 완료 ✓");
+        closeAuthModal();
+      } else {
+        err.textContent = res.error || "저장에 실패했어요.";
+      }
+    } catch (e) {
+      err.textContent = "네트워크 오류가 발생했어요.";
+    } finally {
+      btn.disabled = false; btn.textContent = "현재 입력한 자료 저장하기";
+    }
+  });
+
+  document.getElementById("btnLoginSubmit").addEventListener("click", async () => {
+    const u = document.getElementById("loginUser").value.trim();
+    const p = document.getElementById("loginPass").value;
+    const err = document.getElementById("loginErrMsg");
+    err.textContent = "";
+    if (!u || !p) { err.textContent = "아이디와 비밀번호를 모두 입력해 주세요."; return; }
+    const btn = document.getElementById("btnLoginSubmit");
+    btn.disabled = true; btn.textContent = "불러오는 중...";
+    try {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "login", username: u, password: p })
+      }).then(r => r.json());
+      if (res.ok && res.token) {
+        localStorage.setItem(TOKEN_KEY, res.token);
+        authUser = res.username;
+        if (res.portfolio) applyPortfolioToLocal(res.portfolio);
+        syncInputs();
+        renderFilterUI();
+        renderWatchVisibility();
+        renderHoldings();
+        renderFund();
+        refreshAll();
+        updateAuthUI(" · 불러옴 ✓");
+        closeAuthModal();
+      } else {
+        err.textContent = res.error || "로그인에 실패했어요.";
+      }
+    } catch (e) {
+      err.textContent = "네트워크 오류가 발생했어요.";
+    } finally {
+      btn.disabled = false; btn.textContent = "로그인하고 내 자료 불러오기";
+    }
+  });
+
+  document.getElementById("btnLogout").addEventListener("click", () => {
+    localStorage.removeItem(TOKEN_KEY);
+    authUser = null;
+    applyPortfolioToLocal(DEFAULTS);
+    localStorage.removeItem("ma5_holding_ids");
+    syncInputs();
+    renderFilterUI();
+    renderWatchVisibility();
+    renderHoldings();
+    renderFund();
+    refreshAll();
+    updateAuthUI();
+  });
+
+  async function tryAutoLogin() {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) { updateAuthUI(); return; }
+    try {
+      const res = await fetch("/api/auth?action=me", {
+        headers: { "Authorization": "Bearer " + token }
+      }).then(r => r.json());
+      if (res.ok && res.username) {
+        authUser = res.username;
+        if (res.portfolio) applyPortfolioToLocal(res.portfolio);
+        syncInputs();
+        renderFilterUI();
+        renderWatchVisibility();
+        renderHoldings();
+        renderFund();
+        updateAuthUI(" · 자동 로그인됨 ✓");
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+        updateAuthUI();
+      }
+    } catch (e) {
+      updateAuthUI();
+    }
+  }
+
+  if (state.cashMode === "manual" && localStorage.getItem("ma5_init_krw") === null && (localStorage.getItem("ma5_manual_krw") !== null || localStorage.getItem("ma5_manual_usd") !== null)) {
+    syncManualToInitial();
+  }
+  syncInputs();
+  renderFilterUI();
+  renderWatchVisibility();
+  renderHoldings();
+  renderFund();
+  tryAutoLogin().then(() => refreshAll());
+})();
+</script>
+</body>
+</html>
