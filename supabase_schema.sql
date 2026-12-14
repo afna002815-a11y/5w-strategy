@@ -15,3 +15,10 @@ create table if not exists public.ma5_portfolios (
 -- 클라이언트 직접 접근 차단 (서버리스 함수의 service_role 키로만 접근)
 alter table public.ma5_users enable row level security;
 alter table public.ma5_portfolios enable row level security;
+
+-- Cloudflare/서버리스 함수가 service_role 키로 접근할 수 있도록 테이블 권한 부여
+-- (Supabase 신규 프로젝트는 public 스키마 기본 권한이 자동으로 주어지지 않습니다)
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.ma5_users to service_role;
+grant select, insert, update, delete on table public.ma5_portfolios to service_role;
+grant usage, select on sequence public.ma5_users_id_seq to service_role;
