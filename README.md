@@ -1,17 +1,57 @@
 # 📈 5주선 전략 (웹 배포용 프로젝트)
 
 피클 앱 없이 PC·모바일 브라우저 링크로 바로 열어 쓸 수 있는 **5주선 전략** 웹 버전입니다.
+👉 https://5w-strategy.pages.dev
 
 ## 주요 기능
-- **비로그인 테스트**: 처음 링크를 열면 아무 자료도 없는 빈 상태로 시작하며, 시세 조회·종목 추가·예수금 계산·원형그래프까지 로그인 없이 바로 테스트할 수 있습니다.
-- **내 자료 저장하기 (아이디·비밀번호)**: 우측 상단 `💾 내 자료 저장하기` 버튼을 눌러 아이디·비밀번호를 만들면 지금 입력해 둔 자료가 즉시 서버에 저장됩니다. (아이디 중복 방지)
-- **기존 기기 자동 로그인**: 한 번 로그인한 기기에서는 다음 방문 시 자동으로 로그인됩니다.
-- **어디서든 수정 & 완벽한 분리**: 아이디·비밀번호와 링크만 있으면 다른 PC나 폰에서도 내 자료를 불러와 수정할 수 있고, 다른 사람 자료는 볼 수 없습니다.
+- **비로그인 테스트**: 링크를 열면 아무 자료도 없는 빈 상태로 시작하며, 시세 조회·종목 추가·예수금 계산·원형그래프까지 로그인 없이 바로 쓸 수 있습니다.
+- **내 자료 저장하기 (아이디·비밀번호)**: 우측 상단 `💾 내 자료 저장하기`로 아이디를 만들면 지금 입력한 자료가 서버(Supabase)에 저장되고, 다음 방문부터 자동 로그인됩니다. 다른 사람 자료는 볼 수 없습니다.
+- **주봉 5주선 판정**: 관심 지수별 현재가·5주선·이격도와 함께, 이번 주에 5주선을 **돌파 ▲ / 이탈 ▼** 했는지 표시합니다.
+- **화면 내 알림 배지**: 상단에 조건이 맞은 알림(5주선 돌파/이탈, VIX, 공포·탐욕, RSI 과매도)을 칩으로 보여 줍니다.
+- **알림 설정 + 웹 푸시**: `🔔 알림`에서 항목별 켜기/끄기와 기준값을 정하고, `푸시 알림 켜기`를 누르면 창을 닫아도 알림을 받습니다. **이메일은 수집·발송하지 않습니다.**
+  - 로그인 상태: 알림 설정이 `ma5_portfolios.data.alerts`에 함께 저장됩니다.
+  - 비로그인: 브라우저 `localStorage`에 저장됩니다.
+- **방문자 통계**: Cloudflare Web Analytics(무료, 쿠키 없음)로 집계합니다.
 
-## 무료 배포 방법 (Vercel + Supabase, 약 5분)
-1. **Supabase** (https://supabase.com)에서 새 프로젝트를 만들고, `SQL Editor`에 `supabase_schema.sql` 내용을 붙여 넣어 실행합니다.
-2. **Vercel** (https://vercel.com)에서 이 폴더(`web-5w-strategy`)를 GitHub 또는 CLI로 연결해 배포합니다.
-3. Vercel 프로젝트 설정 → **Environment Variables**에 아래 3가지를 입력한 뒤 Redeploy 합니다.
-   - `SUPABASE_URL`: Supabase Project URL
-   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase `service_role` 키 (절대 외부 공개 금지)
-   - `AUTH_SECRET`: 아무 긴 랜덤 문자열 (토큰 서명용)
+## 구조
+```
+public/                 화면(정적) — index.html, sw.js, manifest.json, 아이콘
+functions/api/          Cloudflare Pages Functions
+  dashboard.js          시세·5주선·RSI·공포탐욕 계산
+  push.js               푸시 구독 저장/해제 + 점검 스크립트용 tick/report
+  auth.js, portfolio.js 아이디 저장·로그인
+scripts/
+  push_check.py         15분마다 조건 점검 후 pywebpush 발송 (GitHub Actions가 실행)
+  vapid_gen.py          VAPID 키쌍 생성기 (개발용)
+.github/workflows/push-check.yml   스케줄 실행 정의
+supabase_schema.sql     테이블 정의 (ma5_users·ma5_portfolios·ma5_push_subscriptions)
+```
+
+## 알림(웹 푸시) 동작 방식
+1. 브라우저가 만든 `PushSubscription`(endpoint + p256dh/auth)과 알림 설정을 `POST /api/push`(action=`subscribe`)로 보내면 Supabase `ma5_push_subscriptions`에 한 줄로 저장됩니다.
+2. GitHub Actions가 15분마다 `scripts/push_check.py`를 실행합니다.
+   - Yahoo Finance 주봉으로 5주선 돌파/이탈, 일봉으로 RSI(14), `^VIX`, CNN 공포·탐욕 지수를 계산합니다.
+   - 구독 목록은 `POST /api/push`(action=`tick`)로 받아 옵니다. 이 요청은 **VAPID 개인키로 서명한 짧은 토큰(ES256)** 으로 인증하므로 Supabase `service_role` 키는 GitHub에 두지 않습니다.
+   - 조건이 맞은 구독자에게만 `pywebpush`로 보내고, 같은 조건의 반복 발송은 쿨다운(일반 12시간 / 5주선 72시간)으로 막습니다.
+   - 푸시 서비스가 404/410을 주면(브라우저에서 구독 해제) 그 구독을 지웁니다.
+3. 브라우저는 `public/sw.js` 서비스 워커로 창이 닫혀 있어도 알림을 표시합니다.
+
+### 필요한 GitHub Actions 시크릿
+| 이름 | 값 |
+| --- | --- |
+| `VAPID_PRIVATE_KEY` | VAPID 개인키 PEM (절대 코드에 넣지 마세요) |
+| `VAPID_SUBJECT` | `https://5w-strategy.pages.dev` (끝 슬래시 없이) |
+
+프론트에 들어 있는 공개키(`public/index.html`의 `VAPID_PUBLIC_KEY`)와 위 개인키는 한 쌍입니다. 키를 새로 만들려면
+`python3 scripts/vapid_gen.py`로 생성해 공개키는 `index.html`, 개인키는 GitHub 시크릿에 넣습니다.
+
+### 수동 테스트
+Actions → `5주선 알림 체크` → **Run workflow** 에서 `test`를 켜고 실행하면, 조건과 상관없이 구독자 전원에게 테스트 알림을 보냅니다.
+로컬에서는 `DRY_RUN=1`로 발송 없이 계산만 확인할 수 있습니다.
+
+## 무료 배포 (Cloudflare Pages + Supabase)
+1. **Supabase**: `SQL Editor`에 `supabase_schema.sql`을 실행합니다.
+2. **Cloudflare Pages**: 이 저장소를 연결하고, 빌드 출력 디렉터리를 `public`으로 지정합니다(`functions/`는 자동 인식).
+3. Pages → Settings → Environment variables 에 아래를 넣습니다.
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (절대 외부 공개 금지), `AUTH_SECRET`
+4. GitHub 저장소 → Settings → Secrets and variables → Actions 에 위 표의 두 시크릿을 넣습니다.
