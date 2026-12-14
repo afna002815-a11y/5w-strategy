@@ -164,14 +164,35 @@ async function computeDashboard(body) {
     const levSym = levPair ? levPair[0] : "";
     const label = levPair ? levPair[1] : base;
     try {
+      let used = ys;
       let wk = await fetchChart(ys, "3mo", "1wk", budget);
       if (wk.price === null && /^\d+$/.test(base)) {
-        wk = await fetchChart(`${base}.KQ`, "3mo", "1wk", budget);
+        used = `${base}.KQ`;
+        wk = await fetchChart(used, "3mo", "1wk", budget);
       }
       const closesW = wk.closes;
       const cur = wk.price;
       const ma5 = closesW.length >= 5 ? closesW.slice(-5).reduce((a, b) => a + b, 0) / 5.0 : null;
       const diffPct = cur && ma5 ? (cur / ma5 - 1.0) * 100.0 : 0.0;
+
+      // 주봉 5주선 돌파/이탈: 지난주 종가 vs 그 시점 5주선, 이번 주 현재가 vs 이번 5주선
+      let cross = null;
+      let prevMa5 = null;
+      if (closesW.length >= 6 && ma5 !== null && cur !== null) {
+        const prevClose = closesW[closesW.length - 2];
+        prevMa5 = closesW.slice(-6, -1).reduce((a, b) => a + b, 0) / 5.0;
+        if (prevClose <= prevMa5 && cur > ma5) cross = "up";
+        else if (prevClose >= prevMa5 && cur < ma5) cross = "down";
+      }
+
+      // 일봉 RSI(14)
+      let rsi = null;
+      try {
+        const daily = await fetchChart(used, "6mo", "1d", budget);
+        rsi = calcRsi(daily.closes, 14);
+      } catch (e) {
+        rsi = null;
+      }
       let levPrice = null;
       if (levSym) {
         try {
@@ -189,6 +210,9 @@ async function computeDashboard(body) {
         price: cur ? pyRound(cur, 2) : null,
         ma5: ma5 ? pyRound(ma5, 2) : null,
         diff_pct: pyRound(diffPct, 2),
+        prev_ma5: prevMa5 ? pyRound(prevMa5, 2) : null,
+        cross: cross,
+        rsi: rsi,
         lev_price: levPrice,
       };
     } catch (e) {

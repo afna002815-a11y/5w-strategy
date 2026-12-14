@@ -22,3 +22,22 @@ grant usage on schema public to service_role;
 grant select, insert, update, delete on table public.ma5_users to service_role;
 grant select, insert, update, delete on table public.ma5_portfolios to service_role;
 grant usage, select on sequence public.ma5_users_id_seq to service_role;
+
+-- ----------------------------------------------------------------
+-- 웹 푸시 구독 (이메일 수집·발송 없음)
+-- 브라우저가 만든 PushSubscription 과 사용자가 켜 둔 알림 조건을 한 줄로 저장합니다.
+-- endpoint 가 기본키라 같은 브라우저로 다시 구독하면 그 줄이 갱신됩니다.
+create table if not exists public.ma5_push_subscriptions (
+  endpoint text primary key,
+  p256dh text not null,
+  auth text not null,
+  username text,
+  settings jsonb not null default '{}'::jsonb,
+  last_sent jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 클라이언트 직접 접근 차단: /api/push 와 GitHub Actions 만 service_role 키로 접근합니다.
+alter table public.ma5_push_subscriptions enable row level security;
+grant select, insert, update, delete on table public.ma5_push_subscriptions to service_role;

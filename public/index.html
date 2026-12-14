@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>5주선 전략</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="5주선 전략">
 <style>
   :root {
     color-scheme: light dark;
@@ -344,6 +348,62 @@
     text-align: center; word-break: keep-all;
   }
   .disclaimer strong { color: var(--text); font-weight: 800; }
+
+  /* ---------- 화면 내 알림 배지 ---------- */
+  .alert-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin: 0 0 10px; padding: 9px 10px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .alert-bar[hidden] { display: none; }
+  .alert-bar-title {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 800; color: var(--muted); padding: 0 2px 1px;
+  }
+  .alert-chip {
+    display: inline-flex; align-items: center; gap: 5px; border-radius: 999px;
+    padding: 6px 10px; font-size: 12px; font-weight: 800; line-height: 1.2;
+    border: 1px solid transparent;
+  }
+  .alert-chip .v { font-family: var(--mono); font-weight: 700; opacity: 0.85; font-size: 11px; }
+  .alert-chip.up { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+  .alert-chip.down { background: var(--red-soft); color: var(--red); border-color: var(--red); }
+  .alert-chip.danger { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+  .alert-chip.rsi { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
+  .alert-chip.more { background: var(--surface-2); color: var(--muted); border-color: var(--border); }
+
+  /* ---------- 알림 설정 모달 ---------- */
+  .alert-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .alert-row:last-of-type { border-bottom: 0; }
+  .alert-row .txt { flex: 1; min-width: 0; }
+  .alert-row .txt b { display: block; font-size: 13px; font-weight: 800; }
+  .alert-row .txt small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; line-height: 1.4; }
+  .alert-row .th-wrap { display: flex; align-items: center; gap: 4px; }
+  .alert-row .th-wrap small { color: var(--muted); font-size: 11px; font-weight: 700; }
+  .alert-row input[type="number"] {
+    width: 62px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 9px; padding: 7px 8px; font-size: 13px; font-family: var(--mono); text-align: center;
+  }
+  .sw { position: relative; width: 42px; height: 24px; flex: none; }
+  .sw input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
+  .sw span { position: absolute; inset: 0; border-radius: 999px; background: var(--border); transition: background .15s; }
+  .sw span::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.25); transition: transform .15s;
+  }
+  .sw input:checked + span { background: var(--green); }
+  .sw input:checked + span::after { transform: translateX(18px); }
+  .push-btn {
+    width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 11px; padding: 11px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: var(--sans);
+  }
+  .push-btn.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .push-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .push-state { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .push-state.ok { color: var(--green); }
+  .push-state.err { color: var(--red); }
+  .alert-watch { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -357,9 +417,13 @@
       <button class="btn-save-top" id="btnOpenAuth" type="button">💾 내 자료 저장하기</button>
       <span class="btn-user-pill" id="userPill" style="display:none;">👤 <span id="userLabel"></span></span>
       <button class="btn-logout" id="btnLogout" type="button" style="display:none;">로그아웃</button>
+      <button class="btn-refresh" id="btnAlerts" type="button">🔔 알림</button>
       <button class="btn-refresh" id="btnRefresh" type="button">🔄 새로고침</button>
     </div>
   </header>
+
+  <!-- 지금 조건이 맞은 알림을 화면 안에서 바로 보여 줍니다 -->
+  <div class="alert-bar" id="alertBar" hidden></div>
 
   <nav class="tabs" role="tablist">
     <button class="tab-btn active" data-tab="ma5" type="button">📊 대시보드</button>
@@ -753,6 +817,49 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="alertModal" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:430px; max-height:88vh; overflow-y:auto;">
+      <div class="modal-head">
+        <h2>🔔 알림 설정</h2>
+        <button type="button" class="modal-close" id="btnCloseAlert">✕</button>
+      </div>
+      <p class="hint" style="margin-top:0;">켜 둔 조건이 맞으면 <strong>화면 위 배지</strong>로 바로 보여 주고, 아래 <strong>푸시 알림</strong>을 켜 두면 창을 닫아도 알려 드립니다. (이메일은 쓰지 않아요.)</p>
+
+      <div class="alert-row">
+        <label class="sw"><input type="checkbox" id="swCross" checked><span></span></label>
+        <div class="txt"><b>주봉 5주선 돌파 · 이탈</b><small>지금 보는 관심 지수(QQQ·SOXX 등)가 이번 주에 5주선을 넘거나 깨면 알려 드려요.</small></div>
+      </div>
+
+      <div class="alert-row">
+        <label class="sw"><input type="checkbox" id="swVix" checked><span></span></label>
+        <div class="txt"><b>VIX 이상</b><small>시장 공포가 커졌을 때 (VIX가 기준 이상으로 올라가면)</small></div>
+        <div class="th-wrap"><small>≥</small><input type="number" id="thVix" min="10" max="80" step="1" value="30"></div>
+      </div>
+
+      <div class="alert-row">
+        <label class="sw"><input type="checkbox" id="swFg" checked><span></span></label>
+        <div class="txt"><b>공포·탐욕 지수 이하</b><small>극도공포 구간 (기본 20 — 분할 매수 관심 구간)</small></div>
+        <div class="th-wrap"><small>≤</small><input type="number" id="thFg" min="1" max="100" step="1" value="20"></div>
+      </div>
+
+      <div class="alert-row">
+        <label class="sw"><input type="checkbox" id="swRsi" checked><span></span></label>
+        <div class="txt"><b>RSI(14) 과매도</b><small>관심 지수의 일봉 RSI가 기준 이하로 내려가면</small></div>
+        <div class="th-wrap"><small>≤</small><input type="number" id="thRsi" min="1" max="70" step="1" value="30"></div>
+      </div>
+
+      <div class="alert-watch" id="alertWatchList">감시 지수: -</div>
+
+      <div style="margin-top:14px;">
+        <button type="button" class="push-btn" id="btnPushToggle">🔔 푸시 알림 켜기</button>
+        <div class="push-state" id="pushState">앱·창을 닫아도 알림을 받으려면 여기서 켜 주세요.</div>
+        <button type="button" class="push-btn" id="btnPushTest" style="margin-top:8px;">이 기기에서 테스트 알림 보기</button>
+      </div>
+
+      <div class="hint" style="margin-top:12px;">로그인하면 알림 설정도 계정에 함께 저장되고, 다른 기기에서 열어도 그대로 불러옵니다.</div>
+    </div>
+  </div>
+
   <footer class="disclaimer" role="note">
     <strong>※ 투자 유의사항</strong><br>
     본 서비스는 개인의 매매 기록과 5주선 기준 계산을 돕는 <strong>참고용 도구</strong>이며, 특정 종목에 대한 투자 권유나 매수·매도 추천이 아닙니다.<br>
@@ -818,13 +925,14 @@
     manualUsd: getNum("ma5_manual_usd", DEFAULTS.manualUsd),
     bufferPct: getNum("ma5_buffer_pct", DEFAULTS.bufferPct),
     watch: getArr("ma5_watch_list", DEFAULTS.watch),
+    alerts: loadAlerts(),
     holdings: loadHoldings()
   };
   let marketData = null;
 
   function saveHoldingsIndex() { localStorage.setItem("ma5_holding_ids", JSON.stringify(state.holdings.map(h => h.id))); scheduleCloudSave(); }
   function saveHolding(h) { saveHoldingsIndex(); localStorage.setItem("ma5_h_" + h.id, JSON.stringify(h)); scheduleCloudSave(); }
-  function saveWatch() { localStorage.setItem("ma5_watch_list", JSON.stringify(state.watch)); scheduleCloudSave(); }
+  function saveWatch() { localStorage.setItem("ma5_watch_list", JSON.stringify(state.watch)); scheduleCloudSave(); syncPushSettings(); }
 
   const fmtKRW = n => Math.round(n).toLocaleString("ko-KR") + "원";
   const fmtSignedKRW = n => (n >= 0 ? "+" : "") + Math.round(n).toLocaleString("ko-KR") + "원";
@@ -1164,7 +1272,300 @@
       applyCardMetrics(div, it);
       customWrap.appendChild(div);
     });
+
+    renderAlertBar();
   }
+
+  // ======================= 알림 배지 · 알림 설정 · 웹 푸시 ======================
+  const VAPID_PUBLIC_KEY = "BF6vY7rh6kXfzzGpla7H4maB73mG_pRYt3dVrwkUiDdGXB003TZPiHZAzzZROWGnuZgT1W3MnOw_6NI_L6gfvx8";
+  const PUSH_EP_KEY = "ma5_push_endpoint";
+  let swReg = null;
+
+  function clampNum(v, lo, hi, fb) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fb;
+    return Math.min(hi, Math.max(lo, Math.round(n)));
+  }
+
+  function normalizeAlerts(raw) {
+    const d = { cross: true, vix: { on: true, th: 30 }, fg: { on: true, th: 20 }, rsi: { on: true, th: 30 } };
+    if (!raw || typeof raw !== "object") return d;
+    return {
+      cross: raw.cross !== false,
+      vix: { on: !(raw.vix && raw.vix.on === false), th: clampNum(raw.vix && raw.vix.th, 10, 80, 30) },
+      fg: { on: !(raw.fg && raw.fg.on === false), th: clampNum(raw.fg && raw.fg.th, 1, 100, 20) },
+      rsi: { on: !(raw.rsi && raw.rsi.on === false), th: clampNum(raw.rsi && raw.rsi.th, 1, 70, 30) }
+    };
+  }
+
+  function loadAlerts() {
+    const raw = localStorage.getItem("ma5_alerts");
+    if (!raw) return normalizeAlerts(null);
+    try { return normalizeAlerts(JSON.parse(raw)); } catch (e) { return normalizeAlerts(null); }
+  }
+
+  function saveAlerts() {
+    localStorage.setItem("ma5_alerts", JSON.stringify(state.alerts));
+    scheduleCloudSave();
+    syncPushSettings();
+  }
+
+  // 지금 조건에 맞는 알림 목록 (배지에 보여 줄 것)
+  function currentAlerts() {
+    const out = [];
+    if (!marketData) return out;
+    const ind = marketData.indicators || {};
+    const bySym = {};
+    (marketData.items || []).forEach(it => { if (it && it.base) bySym[it.base] = it; });
+    const a = state.alerts;
+
+    if (a.cross) {
+      state.watch.forEach(sym => {
+        const it = bySym[sym];
+        if (!it || !it.cross) return;
+        const up = it.cross === "up";
+        const d = it.diff_pct;
+        out.push({
+          kind: up ? "up" : "down",
+          label: `${sym} 5주선 ${up ? "돌파 ▲" : "이탈 ▼"}`,
+          v: d == null ? "" : `${d >= 0 ? "+" : ""}${Number(d).toFixed(1)}%`
+        });
+      });
+    }
+
+    if (a.vix.on && ind.vix != null && ind.vix >= a.vix.th) {
+      out.push({ kind: "danger", label: "VIX 경계", v: `${Number(ind.vix).toFixed(1)} ≥ ${a.vix.th}` });
+    }
+
+    const fgScore = ind.fear_greed ? ind.fear_greed.score : null;
+    if (a.fg.on && fgScore != null && fgScore <= a.fg.th) {
+      out.push({ kind: "danger", label: "공포·탐욕 극도공포", v: `${Math.round(fgScore)} ≤ ${a.fg.th}` });
+    }
+
+    if (a.rsi.on) {
+      state.watch.forEach(sym => {
+        const it = bySym[sym];
+        if (!it || it.rsi == null) return;
+        if (Number(it.rsi) <= a.rsi.th) {
+          out.push({ kind: "rsi", label: `${sym} RSI 과매도`, v: `${Number(it.rsi).toFixed(1)} ≤ ${a.rsi.th}` });
+        }
+      });
+    }
+    return out;
+  }
+
+  function renderAlertBar() {
+    const bar = document.getElementById("alertBar");
+    if (!bar) return;
+    if (!marketData) { bar.hidden = true; return; }
+    const list = currentAlerts();
+    if (!list.length) { bar.hidden = true; bar.innerHTML = ""; return; }
+    const show = list.slice(0, 8);
+    const rest = list.length - show.length;
+    bar.hidden = false;
+    bar.innerHTML = `
+      <div class="alert-bar-title"><span>🔔 지금 조건에 맞은 알림 ${list.length}건</span><span>알림 설정 ⚙️</span></div>
+      ${show.map(a => `<span class="alert-chip ${a.kind}">${a.label}${a.v ? ` <span class="v">${a.v}</span>` : ""}</span>`).join("")}
+      ${rest > 0 ? `<span class="alert-chip more">+${rest}</span>` : ""}
+    `;
+    bar.onclick = () => openAlertModal();
+  }
+
+  function openAlertModal() {
+    syncAlertInputs();
+    document.getElementById("alertModal").classList.add("open");
+  }
+  function closeAlertModal() {
+    document.getElementById("alertModal").classList.remove("open");
+  }
+
+  function syncAlertInputs() {
+    const a = state.alerts;
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+    const chk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+    chk("swCross", a.cross);
+    chk("swVix", a.vix.on); set("thVix", a.vix.th);
+    chk("swFg", a.fg.on); set("thFg", a.fg.th);
+    chk("swRsi", a.rsi.on); set("thRsi", a.rsi.th);
+    const wl = document.getElementById("alertWatchList");
+    if (wl) wl.textContent = "감시 지수: " + (state.watch.length ? state.watch.join(" · ") : "대시보드에서 지수를 먼저 추가해 주세요");
+    updatePushUI();
+  }
+
+  function pushSettings() {
+    return { cross: state.alerts.cross, vix: state.alerts.vix, fg: state.alerts.fg, rsi: state.alerts.rsi, watch: state.watch };
+  }
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(base64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function pushSupported() {
+    return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+  }
+
+  async function ensureSW() {
+    if (!pushSupported()) return null;
+    if (swReg) return swReg;
+    try {
+      await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      swReg = await navigator.serviceWorker.ready;
+      return swReg;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function currentSubscription() {
+    const reg = await ensureSW();
+    if (!reg) return null;
+    try { return await reg.pushManager.getSubscription(); } catch (e) { return null; }
+  }
+
+  async function postPush(body) {
+    const headers = { "Content-Type": "application/json" };
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (token) headers.Authorization = "Bearer " + token;
+    const res = await fetch("/api/push", { method: "POST", headers, body: JSON.stringify(body) });
+    return res.json();
+  }
+
+  function setPushState(text, cls) {
+    const el = document.getElementById("pushState");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "push-state" + (cls ? " " + cls : "");
+  }
+
+  function updatePushUI() {
+    const btn = document.getElementById("btnPushToggle");
+    if (!btn) return;
+    const on = ("Notification" in window) && Notification.permission === "granted" && !!localStorage.getItem(PUSH_EP_KEY);
+    btn.textContent = on ? "🔕 푸시 알림 끄기" : "🔔 푸시 알림 켜기";
+    btn.classList.toggle("on", on);
+    if (!pushSupported()) {
+      setPushState("이 브라우저는 웹 푸시를 지원하지 않아요. 크롬·엣지·삼성 인터넷에서 열어 주세요. (아이폰은 홈 화면에 추가한 뒤 iOS 16.4 이상)", "err");
+      btn.disabled = true;
+      return;
+    }
+    btn.disabled = false;
+    if (on) setPushState("푸시 알림이 켜져 있어요. 창을 닫아도 조건이 맞으면 알려 드립니다.", "ok");
+    else if (Notification.permission === "denied") setPushState("브라우저에서 알림이 차단되어 있어요. 주소창 옆 자물쇠(사이트 설정) → 알림 허용으로 바꿔 주세요.", "err");
+    else setPushState("앱·창을 닫아도 알림을 받으려면 여기서 켜 주세요. 이메일은 받지 않습니다.");
+  }
+
+  async function enablePush() {
+    if (!pushSupported()) { updatePushUI(); return; }
+    const btn = document.getElementById("btnPushToggle");
+    btn.disabled = true;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setPushState("알림 권한이 허용되지 않았어요. 브라우저 주소창 옆 자물쇠 → 알림 → 허용으로 바꾼 뒤 다시 눌러 주세요.", "err");
+        return;
+      }
+      const reg = await ensureSW();
+      if (!reg) { setPushState("서비스 워커를 등록하지 못했어요. 새로고침 후 다시 시도해 주세요.", "err"); return; }
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      const res = await postPush({ action: "subscribe", subscription: sub.toJSON(), settings: pushSettings() });
+      if (res && res.ok) {
+        localStorage.setItem(PUSH_EP_KEY, sub.endpoint);
+        setPushState("푸시 알림이 켜졌어요 ✓ 창을 닫아도 조건이 맞으면 알려 드립니다.", "ok");
+        updatePushUI();
+      } else {
+        setPushState("구독 저장에 실패했어요: " + ((res && res.error) || "알 수 없는 오류"), "err");
+      }
+    } catch (e) {
+      setPushState("푸시 알림을 켜지 못했어요: " + (e && e.message ? e.message : e), "err");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function disablePush() {
+    const btn = document.getElementById("btnPushToggle");
+    btn.disabled = true;
+    try {
+      const sub = await currentSubscription();
+      const endpoint = (sub && sub.endpoint) || localStorage.getItem(PUSH_EP_KEY);
+      if (endpoint) {
+        await postPush({ action: "unsubscribe", endpoint });
+      }
+      if (sub) { try { await sub.unsubscribe(); } catch (e) {} }
+      localStorage.removeItem(PUSH_EP_KEY);
+      setPushState("푸시 알림을 껐어요. 다시 켜면 이 기기로 또 받을 수 있습니다.");
+      updatePushUI();
+    } catch (e) {
+      setPushState("끄지 못했어요: " + (e && e.message ? e.message : e), "err");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function syncPushSettings() {
+    const endpoint = localStorage.getItem(PUSH_EP_KEY);
+    if (!endpoint) return;
+    try { await postPush({ action: "settings", endpoint, settings: pushSettings() }); } catch (e) {}
+  }
+
+  async function showLocalTestNotification() {
+    if (!pushSupported()) { updatePushUI(); return; }
+    if (Notification.permission !== "granted") {
+      setPushState("먼저 위의 '푸시 알림 켜기'를 눌러 권한을 허용해 주세요.", "err");
+      return;
+    }
+    const reg = await ensureSW();
+    if (!reg) return;
+    await reg.showNotification("🔔 테스트 알림 (5주선 전략)", {
+      body: "이 기기에서 알림이 잘 보입니다. 실제 알림은 조건이 맞을 때 서버에서 보내 드려요.",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: "ma5-local-test",
+      data: { url: "/" }
+    });
+    setPushState("테스트 알림을 보냈어요. 화면 위쪽 알림을 확인해 보세요.", "ok");
+  }
+
+  async function initPush() {
+    if (!pushSupported()) { updatePushUI(); return; }
+    try {
+      const sub = await currentSubscription();
+      if (sub) localStorage.setItem(PUSH_EP_KEY, sub.endpoint);
+    } catch (e) {}
+    updatePushUI();
+  }
+
+  document.getElementById("btnAlerts").addEventListener("click", openAlertModal);
+  document.getElementById("btnCloseAlert").addEventListener("click", closeAlertModal);
+  document.getElementById("alertModal").addEventListener("click", e => {
+    if (e.target.id === "alertModal") closeAlertModal();
+  });
+
+  document.getElementById("swCross").addEventListener("change", e => { state.alerts.cross = e.target.checked; saveAlerts(); renderAlertBar(); });
+  document.getElementById("swVix").addEventListener("change", e => { state.alerts.vix.on = e.target.checked; saveAlerts(); renderAlertBar(); });
+  document.getElementById("thVix").addEventListener("change", e => { state.alerts.vix.th = clampNum(e.target.value, 10, 80, 30); e.target.value = state.alerts.vix.th; saveAlerts(); renderAlertBar(); });
+  document.getElementById("swFg").addEventListener("change", e => { state.alerts.fg.on = e.target.checked; saveAlerts(); renderAlertBar(); });
+  document.getElementById("thFg").addEventListener("change", e => { state.alerts.fg.th = clampNum(e.target.value, 1, 100, 20); e.target.value = state.alerts.fg.th; saveAlerts(); renderAlertBar(); });
+  document.getElementById("swRsi").addEventListener("change", e => { state.alerts.rsi.on = e.target.checked; saveAlerts(); renderAlertBar(); });
+  document.getElementById("thRsi").addEventListener("change", e => { state.alerts.rsi.th = clampNum(e.target.value, 1, 70, 30); e.target.value = state.alerts.rsi.th; saveAlerts(); renderAlertBar(); });
+
+  document.getElementById("btnPushToggle").addEventListener("click", async () => {
+    const on = ("Notification" in window) && Notification.permission === "granted" && !!localStorage.getItem(PUSH_EP_KEY);
+    if (on) await disablePush(); else await enablePush();
+  });
+  document.getElementById("btnPushTest").addEventListener("click", showLocalTestNotification);
+
 
   function renderHoldings() {
     const list = document.getElementById("holdingsList");
@@ -1404,6 +1805,7 @@
       manualUsd: state.manualUsd,
       bufferPct: state.bufferPct,
       watch: state.watch,
+      alerts: state.alerts,
       holdings: state.holdings
     };
   }
@@ -1420,6 +1822,7 @@
     state.manualUsd = Number(p.manualUsd) || 0;
     state.bufferPct = Number(p.bufferPct) || 0;
     state.watch = Array.isArray(p.watch) && p.watch.length ? p.watch : DEFAULTS.watch.slice();
+    state.alerts = normalizeAlerts(p.alerts);
     state.holdings = Array.isArray(p.holdings) ? p.holdings.map(h => ({ ...h })) : [];
 
     localStorage.setItem("ma5_fx_rate", String(state.fx));
@@ -1432,8 +1835,11 @@
     localStorage.setItem("ma5_manual_usd", String(state.manualUsd));
     localStorage.setItem("ma5_buffer_pct", String(state.bufferPct));
     localStorage.setItem("ma5_watch_list", JSON.stringify(state.watch));
+    localStorage.setItem("ma5_alerts", JSON.stringify(state.alerts));
     localStorage.setItem("ma5_holding_ids", JSON.stringify(state.holdings.map(h => h.id)));
     state.holdings.forEach(h => localStorage.setItem("ma5_h_" + h.id, JSON.stringify(h)));
+    syncAlertInputs();
+    syncPushSettings();
   }
 
   function updateAuthUI(statusText) {
@@ -1648,6 +2054,8 @@
   renderWatchVisibility();
   renderHoldings();
   renderFund();
+  syncAlertInputs();
+  initPush();
   tryAutoLogin().then(() => refreshAll());
 })();
 </script>
