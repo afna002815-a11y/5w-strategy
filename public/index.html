@@ -335,6 +335,15 @@
   details.qa[open] summary::after { content: "▴"; }
   details.qa p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
   .hidden { display: none !important; }
+
+  /* 투자 유의사항 (전 화면 공통 하단) */
+  .disclaimer {
+    margin-top: 24px; padding: 14px 12px 0;
+    border-top: 1px solid var(--border);
+    font-size: 11px; line-height: 1.65; color: var(--muted);
+    text-align: center; word-break: keep-all;
+  }
+  .disclaimer strong { color: var(--text); font-weight: 800; }
 </style>
 </head>
 <body>
@@ -743,6 +752,12 @@
       </div>
     </div>
   </div>
+
+  <footer class="disclaimer" role="note">
+    <strong>※ 투자 유의사항</strong><br>
+    본 서비스는 개인의 매매 기록과 5주선 기준 계산을 돕는 <strong>참고용 도구</strong>이며, 특정 종목에 대한 투자 권유나 매수·매도 추천이 아닙니다.<br>
+    모든 투자의 판단과 책임은 본인에게 있습니다.
+  </footer>
 </div>
 
 <script>
