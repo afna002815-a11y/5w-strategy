@@ -1,0 +1,44 @@
+name: 5주선 알림 체크
+
+# 15분마다 관심 지수의 주봉 5주선 돌파/이탈, VIX, 공포·탐욕 지수, RSI(14)를 확인하고
+# 조건이 맞은 구독자에게만 웹 푸시를 보냅니다. (이메일 발송 없음)
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "테스트 알림 보내기 (조건 무시)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 코드 가져오기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 필요한 패키지 설치
+        run: pip install --quiet pywebpush requests pyjwt
+
+      - name: 조건 점검 및 알림 발송
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          PUSH_API_URL: https://5w-strategy.pages.dev/api/push
+          TEST_MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.test) && '1' || '0' }}
+        run: python scripts/push_check.py
