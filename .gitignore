@@ -3,6 +3,3 @@ __pycache__/
 .data.json
 .env
 .vercel
-
-# 워크플로 파일은 GitHub 웹에서 관리합니다(App에 workflows 권한이 없음)
-.github/

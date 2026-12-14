@@ -49,6 +49,8 @@ supabase_schema.sql     테이블 정의 (ma5_users·ma5_portfolios·ma5_push_su
 Actions → `5주선 알림 체크` → **Run workflow** 에서 `test`를 켜고 실행하면, 조건과 상관없이 구독자 전원에게 테스트 알림을 보냅니다.
 로컬에서는 `DRY_RUN=1`로 발송 없이 계산만 확인할 수 있습니다.
 
+> 참고: 이 저장소의 자동 커밋 도구(Pickle GitHub 앱)에는 `workflows` 쓰기 권한이 없어 `.github/workflows/` 파일은 `git push`로 올릴 수 없습니다. 워크플로 파일은 GitHub 웹 편집기에서 고칩니다.
+
 ## 무료 배포 (Cloudflare Pages + Supabase)
 1. **Supabase**: `SQL Editor`에 `supabase_schema.sql`을 실행합니다.
 2. **Cloudflare Pages**: 이 저장소를 연결하고, 빌드 출력 디렉터리를 `public`으로 지정합니다(`functions/`는 자동 인식).
