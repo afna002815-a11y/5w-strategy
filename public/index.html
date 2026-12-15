@@ -235,6 +235,15 @@
     border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
   }
   .p-chip.on { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+  .pick-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pick-list:empty { display: none; }
+  .pick-chip { text-align: left; line-height: 1.25; }
+  .pick-chip small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); }
+  .add-hint { font-size: 11.5px; color: var(--muted); margin-top: 7px; line-height: 1.45; }
+  .add-hint:empty { display: none; }
+  .add-hint.ok { color: var(--green); }
+  .add-hint.warn { color: var(--amber); }
+  .add-hint.err { color: var(--red); }
 
   /* Stock Cards Grid */
   .cards-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
@@ -664,7 +673,7 @@
           <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
         </div>
         <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
-        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/SOXL">네이버 차트 ↗</a></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/SOXL.K">네이버 차트 ↗</a></div>
       </div>
 
       <div class="ma-card hidden" data-sym="SCHD">
@@ -678,7 +687,7 @@
           <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
         </div>
         <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
-        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/SCHD">네이버 차트 ↗</a></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="https://m.stock.naver.com/fchart/foreign/stock/SCHD.K">네이버 차트 ↗</a></div>
       </div>
     </div>
 
@@ -687,9 +696,11 @@
     <div class="card">
       <div class="card-title"><span>지수 항목 넣고 빼기</span></div>
       <div class="watch-bar">
-        <input type="text" class="txt" id="inAddWatch" placeholder="티커 또는 6자리 코드 (예: AVGO, 122630)">
+        <input type="text" class="txt" id="inAddWatch" placeholder="티커, 6자리 코드 또는 종목명 (예: AVGO, 005930, 삼성전자)">
         <button type="button" class="btn-sm" id="btnAddWatch">+ 추가</button>
       </div>
+      <div class="add-hint" id="addWatchHint"></div>
+      <div class="pick-list" id="addWatchPicks"></div>
       <div class="preset-chips" id="presetChips">
         <button type="button" class="p-chip" data-pick="QQQ">QQQ</button>
         <button type="button" class="p-chip" data-pick="SOXX">SOXX</button>
@@ -982,6 +993,11 @@
     if (!v) return fb.slice();
     try { const a = JSON.parse(v); return Array.isArray(a) ? a : fb.slice(); } catch(e) { return fb.slice(); }
   }
+  function getObj(k) {
+    const v = localStorage.getItem(k);
+    if (!v) return {};
+    try { const o = JSON.parse(v); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch(e) { return {}; }
+  }
   function loadHoldings() {
     const raw = localStorage.getItem("ma5_holding_ids");
     if (raw === null) return [];
@@ -1008,6 +1024,7 @@
     manualUsd: getNum("ma5_manual_usd", DEFAULTS.manualUsd),
     bufferPct: getNum("ma5_buffer_pct", DEFAULTS.bufferPct),
     watch: getArr("ma5_watch_list", DEFAULTS.watch),
+    watchMeta: getObj("ma5_watch_meta"),
     alerts: loadAlerts(),
     holdings: loadHoldings()
   };
@@ -1016,6 +1033,28 @@
   function saveHoldingsIndex() { localStorage.setItem("ma5_holding_ids", JSON.stringify(state.holdings.map(h => h.id))); scheduleCloudSave(); }
   function saveHolding(h) { saveHoldingsIndex(); localStorage.setItem("ma5_h_" + h.id, JSON.stringify(h)); scheduleCloudSave(); }
   function saveWatch() { localStorage.setItem("ma5_watch_list", JSON.stringify(state.watch)); scheduleCloudSave(); syncPushSettings(); }
+  function saveWatchMeta() { localStorage.setItem("ma5_watch_meta", JSON.stringify(state.watchMeta)); scheduleCloudSave(); }
+
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+
+  // 국내 코드: 6자리 숫자(005930) 또는 숫자 4자리 + 영숫자 2자리(0162Z0)
+  function isKrxSym(sym) { return /^(\d{6}|\d{4}[0-9A-Z]{2})$/.test(String(sym || "").trim().toUpperCase()); }
+
+  // 네이버 차트/종목 링크. 검색해서 추가한 종목은 네이버가 돌려준 주소를 그대로 씁니다.
+  function naverUrlFor(sym) {
+    const key = String(sym || "").trim().toUpperCase();
+    const meta = state.watchMeta && state.watchMeta[key];
+    if (meta && meta.naverUrl) return meta.naverUrl;
+    if (isKrxSym(key)) return "https://m.stock.naver.com/domestic/stock/" + encodeURIComponent(key) + "/total";
+    return "https://m.stock.naver.com/search?query=" + encodeURIComponent(key);
+  }
+
+  function watchDisplayName(sym, fallback) {
+    const key = String(sym || "").trim().toUpperCase();
+    const meta = state.watchMeta && state.watchMeta[key];
+    if (meta && meta.name) return meta.name;
+    return fallback || "";
+  }
 
   const fmtKRW = n => Math.round(n).toLocaleString("ko-KR") + "원";
   const fmtSignedKRW = n => (n >= 0 ? "+" : "") + Math.round(n).toLocaleString("ko-KR") + "원";
@@ -1333,11 +1372,15 @@
     customWrap.innerHTML = "";
     state.watch.filter(s => !BUILTINS.includes(s)).forEach(sym => {
       const it = bySym[sym];
+      const name = watchDisplayName(sym, it && it.label ? it.label : "");
+      const title = name && name !== sym
+        ? `${esc(name)} <span style="font-size:12px;color:var(--muted);font-weight:600;">(${esc(sym)})</span>`
+        : esc(sym);
       const div = document.createElement("div");
       div.className = "ma-card";
       div.innerHTML = `
         <div class="ma-top">
-          <div><div class="ma-title">${sym} <span style="font-size:12px;color:var(--muted);font-weight:600;">(${it && it.label ? it.label : "사용자 추가"})</span></div><div class="ma-sub" data-lev>사용자 추가 지수</div></div>
+          <div><div class="ma-title">${title}</div><div class="ma-sub" data-lev>사용자 추가 지수</div></div>
           <div class="ma-actions"><span class="badge hold" data-badge>조회중</span><button type="button" class="btn-x">✕</button></div>
         </div>
         <div class="ma-nums">
@@ -1346,7 +1389,7 @@
           <div><div class="lbl">이격도</div><div class="val num" data-diff>-</div></div>
         </div>
         <div class="pos-bar"><div class="pos-mid"></div><div class="pos-dot" data-dot style="left:50%;"></div></div>
-        <div class="ma-foot"><span>5주선 대비 위치</span><span>직접 추가 종목</span></div>
+        <div class="ma-foot"><span>5주선 대비 위치</span><a class="naver-link" target="_blank" rel="noopener noreferrer" href="${esc(naverUrlFor(sym))}">네이버 차트 ↗</a></div>
       `;
       div.querySelector(".btn-x").addEventListener("click", () => {
         state.watch = state.watch.filter(x => x !== sym);
@@ -1796,16 +1839,104 @@
       saveWatch(); renderMarket();
     });
   });
-  document.getElementById("btnAddWatch").addEventListener("click", () => {
-    const inp = document.getElementById("inAddWatch");
-    const sym = inp.value.trim().toUpperCase();
-    if (!sym) return;
-    if (!state.watch.includes(sym)) {
-      state.watch.push(sym);
-      saveWatch();
-      refreshAll();
+  // ── 지수 항목 추가: 티커·6자리 코드·한글 종목명을 서버에서 종목으로 바꿔 추가합니다.
+  const addWatchInput = document.getElementById("inAddWatch");
+  const addWatchBtn = document.getElementById("btnAddWatch");
+  const addWatchHint = document.getElementById("addWatchHint");
+  const addWatchPicks = document.getElementById("addWatchPicks");
+
+  function setAddHint(msg, cls) {
+    addWatchHint.textContent = msg || "";
+    addWatchHint.className = "add-hint" + (cls ? " " + cls : "");
+  }
+  function clearAddPicks() { addWatchPicks.innerHTML = ""; }
+
+  function addWatchSymbol(sym, meta) {
+    const code = String(sym || "").trim().toUpperCase();
+    if (!code) return false;
+    if (state.watch.includes(code)) {
+      setAddHint("이미 보고 있는 종목이에요: " + (meta && meta.name ? meta.name + " (" + code + ")" : code), "warn");
+      return false;
     }
-    inp.value = "";
+    if (state.watch.length >= 16) {
+      setAddHint("한 번에 16개까지 볼 수 있어요. 안 보는 종목을 ✕로 빼고 다시 넣어 주세요.", "warn");
+      return false;
+    }
+    if (meta && (meta.name || meta.naverUrl)) {
+      state.watchMeta[code] = {
+        name: meta.name || "",
+        market: meta.market || "",
+        naverUrl: meta.naverUrl || ""
+      };
+      saveWatchMeta();
+    }
+    state.watch.push(code);
+    saveWatch();
+    refreshAll();
+    setAddHint("✅ " + (meta && meta.name ? meta.name + " (" + code + ")" : code) + " 추가했어요. 시세를 불러오는 중이에요.", "ok");
+    return true;
+  }
+
+  function renderAddCandidates(items) {
+    clearAddPicks();
+    items.forEach(it => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "p-chip pick-chip";
+      btn.innerHTML = esc(it.name) + " <small>" + esc(it.code) + (it.market ? " · " + esc(it.market) : "") + "</small>";
+      btn.addEventListener("click", () => {
+        if (addWatchSymbol(it.code, it)) {
+          clearAddPicks();
+          addWatchInput.value = "";
+        }
+      });
+      addWatchPicks.appendChild(btn);
+    });
+  }
+
+  let addBusy = false;
+  async function submitAddWatch() {
+    if (addBusy) return;
+    const q = addWatchInput.value.trim();
+    if (!q) return;
+    addBusy = true;
+    addWatchBtn.disabled = true;
+    const btnLabel = addWatchBtn.textContent;
+    addWatchBtn.textContent = "찾는 중";
+    clearAddPicks();
+    setAddHint("");
+    try {
+      const res = await fetch("api/search?q=" + encodeURIComponent(q)).then(r => r.json()).catch(() => null);
+      const items = res && Array.isArray(res.items) ? res.items : [];
+      if (!items.length) {
+        setAddHint("\"" + q + "\" 종목을 못 찾았어요. 티커(AVGO)나 6자리 코드(005930)로 한 번 더 넣어 보세요.", "err");
+        return;
+      }
+      const qn = q.replace(/\s+/g, "").toLowerCase();
+      const best = items[0];
+      const bestName = String(best.name || "").replace(/\s+/g, "").toLowerCase();
+      const bestCode = String(best.code || "").toLowerCase();
+      if (items.length === 1 || bestName === qn || bestCode === qn) {
+        if (addWatchSymbol(best.code, best)) addWatchInput.value = "";
+        return;
+      }
+      setAddHint("\"" + q + "\"로 찾은 종목이에요. 추가할 것을 눌러 주세요.");
+      renderAddCandidates(items);
+    } catch (e) {
+      setAddHint("검색이 잠시 안 돼요. 잠시 뒤 다시 눌러 주세요.", "err");
+    } finally {
+      addBusy = false;
+      addWatchBtn.disabled = false;
+      addWatchBtn.textContent = btnLabel;
+    }
+  }
+
+  addWatchBtn.addEventListener("click", submitAddWatch);
+  addWatchInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitAddWatch();
+    }
   });
 
   // Cash bindings
@@ -1888,6 +2019,7 @@
       manualUsd: state.manualUsd,
       bufferPct: state.bufferPct,
       watch: state.watch,
+      watchMeta: state.watchMeta,
       alerts: state.alerts,
       holdings: state.holdings
     };
@@ -1905,6 +2037,7 @@
     state.manualUsd = Number(p.manualUsd) || 0;
     state.bufferPct = Number(p.bufferPct) || 0;
     state.watch = Array.isArray(p.watch) && p.watch.length ? p.watch : DEFAULTS.watch.slice();
+    state.watchMeta = p.watchMeta && typeof p.watchMeta === "object" && !Array.isArray(p.watchMeta) ? p.watchMeta : {};
     state.alerts = normalizeAlerts(p.alerts);
     state.holdings = Array.isArray(p.holdings) ? p.holdings.map(h => ({ ...h })) : [];
 
@@ -1918,6 +2051,7 @@
     localStorage.setItem("ma5_manual_usd", String(state.manualUsd));
     localStorage.setItem("ma5_buffer_pct", String(state.bufferPct));
     localStorage.setItem("ma5_watch_list", JSON.stringify(state.watch));
+    localStorage.setItem("ma5_watch_meta", JSON.stringify(state.watchMeta));
     localStorage.setItem("ma5_alerts", JSON.stringify(state.alerts));
     localStorage.setItem("ma5_holding_ids", JSON.stringify(state.holdings.map(h => h.id)));
     state.holdings.forEach(h => localStorage.setItem("ma5_h_" + h.id, JSON.stringify(h)));

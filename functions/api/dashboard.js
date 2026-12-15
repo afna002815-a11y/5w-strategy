@@ -52,9 +52,16 @@ function pyRound(value, digits) {
   return n / f;
 }
 
+// 국내 종목 코드는 6자리 숫자(예: 005930) 또는 숫자 4자리 + 영숫자 2자리(예: 0162Z0)입니다.
+const KRX_CODE_RE = /^(\d{6}|\d{4}[0-9A-Z]{2})$/;
+
+export function isKrxCode(raw) {
+  return KRX_CODE_RE.test(String(raw == null ? "" : raw).trim().toUpperCase());
+}
+
 export function resolveYahooSym(raw) {
   const s = String(raw == null ? "" : raw).trim().toUpperCase();
-  if (/^\d{6}$/.test(s)) return `${s}.KS`;
+  if (KRX_CODE_RE.test(s)) return `${s}.KS`;
   return s;
 }
 
@@ -165,8 +172,17 @@ async function computeDashboard(body) {
     const label = levPair ? levPair[1] : base;
     try {
       let used = ys;
-      let wk = await fetchChart(ys, "3mo", "1wk", budget);
-      if (wk.price === null && /^\d+$/.test(base)) {
+      const krx = isKrxCode(base);
+      let wk;
+      try {
+        wk = await fetchChart(ys, "3mo", "1wk", budget);
+      } catch (e) {
+        // 코스피(.KS)로 안 되면 코스닥(.KQ)으로 한 번 더 (국내 코드만)
+        if (!krx) throw e;
+        used = `${base}.KQ`;
+        wk = await fetchChart(used, "3mo", "1wk", budget);
+      }
+      if (wk.price === null && krx && used !== `${base}.KQ`) {
         used = `${base}.KQ`;
         wk = await fetchChart(used, "3mo", "1wk", budget);
       }
@@ -226,7 +242,7 @@ async function computeDashboard(body) {
     .filter((s) => s.length > 0);
 
   const quotePairs = await mapLimit(quoteInputs, 4, async (sym) => {
-    const cands = /^\d{6}$/.test(sym) ? [`${sym}.KS`, `${sym}.KQ`] : [sym];
+    const cands = isKrxCode(sym) ? [`${sym}.KS`, `${sym}.KQ`] : [sym];
     for (const cand of cands) {
       try {
         const d = await fetchChart(cand, "5d", "1d", budget);
