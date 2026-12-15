@@ -1799,12 +1799,59 @@
         renderMarket();
         renderHoldings();
         renderFund();
+        healWatchList();
       }
     } catch (e) {
       status.textContent = "시세 조회 실패 — 새로고침을 눌러 주세요";
     } finally {
       btn.classList.remove("loading");
       btn.textContent = "🔄 새로고침";
+    }
+  }
+
+  // 이 수정 전에 저장된 한글 종목명(예: "삼성")은 시세가 안 잡힙니다.
+  // 화면을 열 때 한 번씩 종목을 다시 찾아 6자리 코드로 바꿉어 사용자가 지우고 다시 넣지 않아도 되게 합니다.
+  const healTried = {};
+  async function healWatchList() {
+    if (!marketData || !Array.isArray(marketData.items)) return;
+    const brokenNames = [];
+    marketData.items.forEach(it => {
+      if (!it || !it.error) return;
+      const base = String(it.base || "").trim();
+      if (!base || /^[\x00-\x7F]+$/.test(base)) return; // 영문·숫자만이면 자동 변환 대상이 아님
+      if (healTried[base]) return;
+      healTried[base] = true;
+      brokenNames.push(base);
+    });
+    if (!brokenNames.length) return;
+    let changed = false;
+    for (let i = 0; i < brokenNames.length; i++) {
+      const name = brokenNames[i];
+      try {
+        const res = await fetch("api/search?q=" + encodeURIComponent(name)).then(r => r.json());
+        const items = res && Array.isArray(res.items) ? res.items : [];
+        const best = items[0];
+        const code = best ? String(best.code || "").trim().toUpperCase() : "";
+        if (!code || code === name) continue;
+        const idx = state.watch.indexOf(name);
+        if (idx === -1) continue;
+        state.watchMeta[code] = {
+          name: best.name || "",
+          market: best.market || "",
+          naverUrl: best.naverUrl || ""
+        };
+        const dup = state.watch.indexOf(code);
+        if (dup === -1) state.watch[idx] = code;
+        else state.watch.splice(idx, 1);
+        changed = true;
+      } catch (e) {
+        continue;
+      }
+    }
+    if (changed) {
+      saveWatchMeta();
+      saveWatch();
+      refreshAll();
     }
   }
 
