@@ -20,6 +20,14 @@ import {
   savePortfolio,
 } from "./_lib.js";
 
+// "__" 로 시작하는 아이디는 시스템 예약(예: 건의함 저장용 "__feedback__")입니다.
+// 가입·로그인·중복확인 어디에서도 쓸 수 없게 막습니다.
+function isReservedUsername(username) {
+  return String(username == null ? "" : username).trim().startsWith("__");
+}
+
+const RESERVED_REASON = "사용할 수 없는 아이디예요. 다른 아이디를 입력해 주세요.";
+
 async function handleGet(url, request, env) {
   const action = url.searchParams.get("action") || "";
 
@@ -27,6 +35,9 @@ async function handleGet(url, request, env) {
     const rawUser = url.searchParams.get("username") || "";
     const [uname, err] = validateUsername(rawUser);
     if (err) return jsonResponse(200, { ok: true, available: false, reason: err });
+    if (isReservedUsername(uname)) {
+      return jsonResponse(200, { ok: true, available: false, username: uname, reason: RESERVED_REASON });
+    }
     const existing = await getUser(env, uname);
     return jsonResponse(200, {
       ok: true,
@@ -55,6 +66,7 @@ async function handlePost(request, env) {
   if (action === "register" || action === "signup") {
     const [uname, uErr] = validateUsername(body.username);
     if (uErr) return jsonResponse(400, { ok: false, error: uErr });
+    if (isReservedUsername(uname)) return jsonResponse(400, { ok: false, error: RESERVED_REASON });
     const [pw, pErr] = validatePassword(body.password);
     if (pErr) return jsonResponse(400, { ok: false, error: pErr });
 
@@ -78,6 +90,9 @@ async function handlePost(request, env) {
   if (action === "login") {
     const [uname, uErr] = validateUsername(body.username);
     if (uErr) return jsonResponse(400, { ok: false, error: "아이디 또는 비밀번호를 확인해 주세요." });
+    if (isReservedUsername(uname)) {
+      return jsonResponse(401, { ok: false, error: "아이디 또는 비밀번호가 맞지 않아요." });
+    }
     const pw = String(body.password == null ? "" : body.password);
     const user = await getUser(env, uname);
     if (!user || !(await verifyPassword(pw, user.pw_hash))) {

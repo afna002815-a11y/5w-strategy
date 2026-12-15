@@ -12,6 +12,7 @@
   - 로그인 상태: 알림 설정이 `ma5_portfolios.data.alerts`에 함께 저장됩니다.
   - 비로그인: 브라우저 `localStorage`에 저장됩니다.
 - **방문자 통계**: Cloudflare Web Analytics(무료, 쿠키 없음)로 집계합니다.
+- **요청사항 · 건의해요**: `전략·사용법·Q&A` 탭 아래에서 기능 요청·불편 사항을 남길 수 있고, 최근 의견이 목록으로 보입니다. 별도 테이블 없이 예약 계정 `__feedback__`의 포트폴리오 한 줄에 최근 100개까지 담습니다 (로그인용 계정이 아니며 `/api/auth`에서 가입·로그인이 막혀 있습니다).
 
 ## 구조
 ```
@@ -19,6 +20,7 @@ public/                 화면(정적) — index.html, sw.js, manifest.json, 아
 functions/api/          Cloudflare Pages Functions
   dashboard.js          시세·5주선·RSI·공포탐욕 계산
   push.js               푸시 구독 저장/해제 + 점검 스크립트용 tick/report
+  feedback.js           요청사항·건의 저장/목록 (예약 계정 __feedback__ 사용)
   auth.js, portfolio.js 아이디 저장·로그인
 scripts/
   push_check.py         15분마다 조건 점검 후 pywebpush 발송 (GitHub Actions가 실행)

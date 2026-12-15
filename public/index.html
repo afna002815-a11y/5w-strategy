@@ -4,10 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>5주선 전략</title>
+<meta name="description" content="주봉 5주선 기준으로 내 종목 상태를 진단하고, 보유자산 비중과 핵심지표를 한 화면에서 보는 주린이용 대시보드">
 <link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="5주선 전략">
+<!-- 링크 미리보기 (카카오톡·네이버 카페·텔레그램 등) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="5주선 전략">
+<meta property="og:title" content="5주선 전략">
+<meta property="og:description" content="주봉 5주선 기준 내 종목 진단 · 보유자산 비중 · 핵심지표 대시보드">
+<meta property="og:image" content="https://5w-strategy.pages.dev/og-image.png?v=2">
+<meta property="og:image:secure_url" content="https://5w-strategy.pages.dev/og-image.png?v=2">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="5주선 전략 — 주봉 5주선 기준 내 종목 진단 대시보드">
+<meta property="og:url" content="https://5w-strategy.pages.dev/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="5주선 전략">
+<meta name="twitter:description" content="주봉 5주선 기준 내 종목 진단 · 보유자산 비중 · 핵심지표 대시보드">
+<meta name="twitter:image" content="https://5w-strategy.pages.dev/og-image.png?v=2">
 <!-- Cloudflare Web Analytics (무료 방문자 통계 · 쿠키 없는 형태) -->
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "736ad32e5ae444eeaf100a3f055dc736"}'></script>
 <style>
@@ -406,6 +426,45 @@
   .push-state.ok { color: var(--green); }
   .push-state.err { color: var(--red); }
   .alert-watch { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  /* 4. 요청사항 · 건의해요 */
+  .fb-form { display: flex; flex-direction: column; gap: 8px; }
+  .fb-input, .fb-textarea {
+    width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-family: var(--sans); line-height: 1.5;
+  }
+  .fb-textarea { min-height: 84px; resize: vertical; }
+  .fb-input:focus, .fb-textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .fb-form-row { display: flex; align-items: center; gap: 10px; }
+  .fb-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fb-btn {
+    margin-left: auto; border: 0; background: var(--accent); color: #fff;
+    border-radius: 11px; padding: 10px 20px; font-size: 13px; font-weight: 800;
+    font-family: var(--sans); cursor: pointer; white-space: nowrap;
+  }
+  .fb-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .fb-status { font-size: 11.5px; line-height: 1.5; min-height: 15px; color: var(--muted); }
+  .fb-status.ok { color: var(--green); }
+  .fb-status.err { color: var(--red); }
+  .fb-list-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 14px 0 6px;
+  }
+  .fb-more {
+    border: 0; background: transparent; color: var(--accent);
+    font-size: 11.5px; font-weight: 800; font-family: var(--sans); cursor: pointer; padding: 2px 4px;
+  }
+  .fb-list { display: flex; flex-direction: column; gap: 8px; }
+  .fb-item { background: var(--surface-2); border-radius: 11px; padding: 10px 12px; }
+  .fb-item-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: 11.5px; color: var(--muted); margin-bottom: 4px;
+  }
+  .fb-item-author {
+    color: var(--text); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .fb-item-msg { font-size: 12.5px; line-height: 1.55; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .fb-empty { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -772,6 +831,28 @@
         <summary>Q. 상단 핵심지표(VIX·공탐지수·금리·RSI)는 어떻게 보나요?</summary>
         <p><strong>VIX 25↑</strong>면 시장이 불안한 상태, <strong>공탐지수 25↓</strong>는 극단 공포(분할 매수 관심 구간), <strong>10년 금리 4.5%↑</strong>는 기술주에 부담, <strong>RSI 30↓</strong>는 단기 과매도로 참고하시면 됩니다.</p>
       </details>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>4. 요청사항 · 건의해요</span></div>
+      <p class="guide-p" style="margin-bottom:10px;">추가됐으면 하는 기능이나 불편한 점을 편하게 남겨 주세요. 보내 주신 의견은 앱을 다듬는 데 하나씩 참고할게요.</p>
+      <div class="fb-form">
+        <input id="fbAuthor" class="fb-input" type="text" maxlength="20" autocomplete="nickname"
+               placeholder="닉네임 (선택 · 미입력 시 익명)" aria-label="닉네임 (선택)">
+        <textarea id="fbMessage" class="fb-textarea" maxlength="300"
+                  placeholder="예: 배당금 계산 기능도 있으면 좋겠어요" aria-label="요청사항 내용"></textarea>
+        <div class="fb-form-row">
+          <span class="fb-count" id="fbCount">0 / 300</span>
+          <button type="button" class="fb-btn" id="fbSubmit">보내기</button>
+        </div>
+        <div class="fb-status" id="fbStatus" role="status" aria-live="polite"></div>
+      </div>
+      <div class="fb-list-head">
+        <span>최근 남긴 의견</span>
+        <button type="button" class="fb-more" id="fbRefresh">새로고침 ⟳</button>
+      </div>
+      <div class="fb-list" id="fbList"></div>
+      <button type="button" class="fb-more" id="fbMore" style="display:none; margin-top:8px;">더 보기</button>
     </div>
   </section>
 
@@ -1864,6 +1945,7 @@
       cloud.className = "cloud-badge guest";
       cloud.textContent = " · 비로그인 체험 중";
     }
+    fbSyncAuthor();
   }
 
   function scheduleCloudSave() {
@@ -2048,6 +2130,169 @@
     }
   }
 
+  // ---------- 4. 요청사항 · 건의해요 ----------
+  const FB_STEP = 10;
+  const FB_LIST_KEY = "ma5_fb_author";
+  let fbItems = [];
+  let fbShown = 0;
+  let fbAuthorTouched = false;
+
+  function fbFmtKst(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    try {
+      const p = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(d).reduce((acc, x) => { acc[x.type] = x.value; return acc; }, {});
+      return `${p.month}/${p.day} ${p.hour}:${p.minute}`;
+    } catch (e) {
+      const k = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+      const p2 = n => String(n).padStart(2, "0");
+      return `${p2(k.getUTCMonth() + 1)}/${p2(k.getUTCDate())} ${p2(k.getUTCHours())}:${p2(k.getUTCMinutes())}`;
+    }
+  }
+
+  // 로그인한 아이디를 닉네임 칸에 미리 넣어 둘니다 (사용자가 직접 고치면 그대로 둡니다)
+  function fbSyncAuthor() {
+    const el = document.getElementById("fbAuthor");
+    if (!el || fbAuthorTouched) return;
+    const saved = localStorage.getItem(FB_LIST_KEY) || "";
+    el.value = authUser ? Array.from(authUser).slice(0, 20).join("") : saved;
+  }
+
+  function fbUpdateCount() {
+    const el = document.getElementById("fbCount");
+    const box = document.getElementById("fbMessage");
+    if (!el || !box) return;
+    el.textContent = `${box.value.length} / 300`;
+  }
+
+  function fbEmpty(text) {
+    const list = document.getElementById("fbList");
+    list.textContent = "";
+    const div = document.createElement("div");
+    div.className = "fb-empty";
+    div.textContent = text;
+    list.appendChild(div);
+  }
+
+  // textContent 만 사용해 사용자가 쓴 글이 태그로 해석되지 않게 합니다.
+  function fbRender(reset) {
+    const list = document.getElementById("fbList");
+    const more = document.getElementById("fbMore");
+    if (!list) return;
+    if (reset) {
+      list.textContent = "";
+      fbShown = 0;
+    }
+    if (!fbItems.length) {
+      fbEmpty("아직 남긴 의견이 없어요. 첫 번째 의견을 남겨 주세요!");
+      if (more) more.style.display = "none";
+      return;
+    }
+    fbItems.slice(fbShown, fbShown + FB_STEP).forEach(it => {
+      const wrap = document.createElement("div");
+      wrap.className = "fb-item";
+      const head = document.createElement("div");
+      head.className = "fb-item-head";
+      const who = document.createElement("span");
+      who.className = "fb-item-author";
+      who.textContent = it.author || "익명";
+      const when = document.createElement("span");
+      when.textContent = fbFmtKst(it.createdAt);
+      head.appendChild(who);
+      head.appendChild(when);
+      const msg = document.createElement("div");
+      msg.className = "fb-item-msg";
+      msg.textContent = it.message;
+      wrap.appendChild(head);
+      wrap.appendChild(msg);
+      list.appendChild(wrap);
+      fbShown += 1;
+    });
+    if (more) {
+      const left = fbItems.length - fbShown;
+      more.style.display = left > 0 ? "inline-block" : "none";
+      more.textContent = left > 0 ? `더 보기 (${left})` : "";
+    }
+  }
+
+  async function fbLoad() {
+    try {
+      const res = await fetch("/api/feedback", { headers: { Accept: "application/json" } }).then(r => r.json());
+      if (!res || !res.ok) throw new Error((res && res.error) || "load failed");
+      fbItems = Array.isArray(res.items) ? res.items : [];
+      fbRender(true);
+    } catch (e) {
+      fbItems = [];
+      fbEmpty("최근 의견을 불러오지 못했어요. 잠시 뒤 새로고침을 눌러 주세요.");
+      const more = document.getElementById("fbMore");
+      if (more) more.style.display = "none";
+    }
+  }
+
+  async function fbSubmit() {
+    const msgEl = document.getElementById("fbMessage");
+    const authorEl = document.getElementById("fbAuthor");
+    const status = document.getElementById("fbStatus");
+    const btn = document.getElementById("fbSubmit");
+    const message = (msgEl.value || "").trim();
+    status.className = "fb-status";
+    status.textContent = "";
+    if (message.length < 2) {
+      status.className = "fb-status err";
+      status.textContent = "내용을 2자 이상 적어 주세요.";
+      msgEl.focus();
+      return;
+    }
+    const author = (authorEl.value || "").trim();
+    btn.disabled = true;
+    btn.textContent = "보내는 중...";
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ author, message })
+      }).then(r => r.json());
+      if (res && res.ok) {
+        msgEl.value = "";
+        fbUpdateCount();
+        if (author) localStorage.setItem(FB_LIST_KEY, author);
+        status.className = "fb-status ok";
+        status.textContent = res.duplicate ? "같은 내용이 방금 올라갔어요." : "의견 고마워요! 잘 받았습니다 ✓";
+        fbItems = Array.isArray(res.items) ? res.items : fbItems;
+        fbRender(true);
+      } else {
+        status.className = "fb-status err";
+        status.textContent = (res && res.error) || "보내지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+      }
+    } catch (e) {
+      status.className = "fb-status err";
+      status.textContent = "네트워크 오류로 보내지 못했어요.";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "보내기";
+    }
+  }
+
+  function initFeedback() {
+    const authorEl = document.getElementById("fbAuthor");
+    const msgEl = document.getElementById("fbMessage");
+    if (!authorEl || !msgEl) return;
+    authorEl.addEventListener("input", () => { fbAuthorTouched = true; });
+    msgEl.addEventListener("input", fbUpdateCount);
+    msgEl.addEventListener("keydown", e => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fbSubmit(); }
+    });
+    document.getElementById("fbSubmit").addEventListener("click", fbSubmit);
+    document.getElementById("fbRefresh").addEventListener("click", fbLoad);
+    document.getElementById("fbMore").addEventListener("click", () => fbRender(false));
+    fbUpdateCount();
+    fbSyncAuthor();
+    fbLoad();
+  }
+
   if (state.cashMode === "manual" && localStorage.getItem("ma5_init_krw") === null && (localStorage.getItem("ma5_manual_krw") !== null || localStorage.getItem("ma5_manual_usd") !== null)) {
     syncManualToInitial();
   }
@@ -2058,6 +2303,7 @@
   renderFund();
   syncAlertInputs();
   initPush();
+  initFeedback();
   tryAutoLogin().then(() => refreshAll());
 })();
 </script>
