@@ -371,6 +371,70 @@
   details.qa p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
   .hidden { display: none !important; }
 
+  /* ---------- 🧭 오늘의 권장 비중 배너 (5주선 × VIX 조화 전략) ---------- */
+  .rec-banner {
+    background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--muted);
+    border-radius: var(--radius); padding: 14px 15px; margin-bottom: 12px;
+  }
+  .rec-banner.tone-full { border-left-color: #059669; background: linear-gradient(135deg, var(--green-soft), var(--surface) 75%); }
+  .rec-banner.tone-trim { border-left-color: #2563eb; background: linear-gradient(135deg, var(--blue-soft), var(--surface) 75%); }
+  .rec-banner.tone-half { border-left-color: #d97706; background: linear-gradient(135deg, var(--amber-soft), var(--surface) 75%); }
+  .rec-banner.tone-cash { border-left-color: #dc2626; background: linear-gradient(135deg, var(--red-soft), var(--surface) 75%); }
+  .rec-banner.tone-hold { border-left-color: var(--muted); }
+  .rb-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .rb-kicker { font-size: 12px; font-weight: 800; color: var(--muted); }
+  .rb-idx { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .rb-idx button {
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 800;
+    font-family: var(--sans); cursor: pointer;
+  }
+  .rb-idx button.on { border-color: var(--accent); color: var(--accent); }
+  .rb-main { display: flex; align-items: center; gap: 11px; }
+  .rb-light { font-size: 26px; line-height: 1; flex: none; }
+  .rb-weight { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.25; }
+  .rb-desc { font-size: 12.5px; color: var(--muted); font-weight: 700; margin-top: 2px; line-height: 1.4; }
+  .rb-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--surface-2); margin: 10px 0 4px; }
+  .rb-bar-stock { background: var(--blue); transition: width .25s; }
+  .rb-bar-cash { background: var(--green); transition: width .25s; }
+  .rb-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .rb-cond { font-size: 12px; font-weight: 800; margin-top: 8px; line-height: 1.45; }
+  .rb-note { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .rb-note:empty, .rb-cond:empty { display: none; }
+
+  /* VIX 칩 구간 배지 */
+  .vix-badge {
+    display: inline-block; margin-top: 3px; border-radius: 999px; padding: 2px 6px;
+    font-size: 9.5px; font-weight: 800; line-height: 1.3; word-break: keep-all;
+  }
+  .vix-badge.calm { background: var(--blue-soft); color: var(--blue); }
+  .vix-badge.mid { background: var(--surface-2); color: var(--muted); }
+  .vix-badge.fear { background: var(--amber-soft); color: var(--amber); }
+
+  /* 💎 권장 비중 vs 내 실제 비중 비교 */
+  .cmp-row { margin-bottom: 10px; }
+  .cmp-lab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+  .cmp-lab small { font-weight: 700; color: var(--muted); font-size: 11px; }
+  .cmp-track { position: relative; height: 13px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .cmp-fill { height: 100%; border-radius: 999px; transition: width .25s; }
+  .cmp-fill.rec { background: linear-gradient(90deg, #10b981, #2563eb); }
+  .cmp-fill.me { background: var(--blue); }
+  .cmp-fill.me.over { background: var(--red); }
+  .cmp-mark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: 0.8; }
+  .cmp-guide { margin-top: 10px; padding: 10px 12px; border-radius: 11px; background: var(--surface-2); font-size: 12.5px; font-weight: 800; line-height: 1.5; }
+  .cmp-guide.over { background: var(--red-soft); color: var(--red); }
+  .cmp-guide.under { background: var(--blue-soft); color: var(--blue); }
+  .cmp-guide.ok { background: var(--green-soft); color: var(--green); }
+  .cmp-guide.plain { color: var(--muted); font-weight: 700; }
+
+  /* 전략 백테스트 표 */
+  .bt-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin: 8px 0 6px; }
+  .bt-table th, .bt-table td { border: 1px solid var(--border); padding: 6px 5px; text-align: center; line-height: 1.35; }
+  .bt-table th { background: var(--surface-2); font-weight: 800; }
+  .bt-table td:first-child, .bt-table th:first-child { text-align: left; font-weight: 800; }
+  .bt-table small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+  .bt-table .hl { color: var(--green); font-weight: 800; }
+
   /* 투자 유의사항 (전 화면 공통 하단) */
   .disclaimer {
     margin-top: 24px; padding: 14px 12px 0;
@@ -492,6 +556,31 @@
     </div>
   </header>
 
+  <!-- 🧭 오늘의 권장 비중 — 5주선(방향) × VIX(비중) 조화 전략 신호등 배너 -->
+  <div class="rec-banner" id="recBanner" aria-live="polite">
+    <div class="rb-top">
+      <span class="rb-kicker">🧭 오늘의 권장 비중</span>
+      <div class="rb-idx" id="rbIdxTabs" role="group" aria-label="기준 지수 선택"></div>
+    </div>
+    <div class="rb-main">
+      <div class="rb-light" id="rbLight">⚪</div>
+      <div>
+        <div class="rb-weight" id="rbWeight">시세 불러오는 중...</div>
+        <div class="rb-desc" id="rbDesc">5주선과 VIX를 조합해 오늘의 권장 비중을 계산합니다.</div>
+      </div>
+    </div>
+    <div class="rb-bar hidden" id="rbBar">
+      <div class="rb-bar-stock" id="rbBarStock" style="width:70%;"></div>
+      <div class="rb-bar-cash" id="rbBarCash" style="width:30%;"></div>
+    </div>
+    <div class="rb-meta hidden" id="rbMeta">
+      <span id="rbMetaStock">주식 -</span>
+      <span id="rbMetaCash">현금 -</span>
+    </div>
+    <div class="rb-cond" id="rbCond"></div>
+    <div class="rb-note" id="rbNote"></div>
+  </div>
+
   <!-- 지금 조건이 맞은 알림을 화면 안에서 바로 보여 줍니다 -->
   <div class="alert-bar" id="alertBar" hidden></div>
 
@@ -510,6 +599,7 @@
         <div class="k">VIX</div>
         <div class="v num" id="vVix">-</div>
         <div class="s" id="sVix">-</div>
+        <div class="vix-badge mid" id="bVix">-</div>
       </a>
       <a class="chip" target="_blank" rel="noopener noreferrer" href="https://edition.cnn.com/markets/fear-and-greed">
         <span class="ext">↗</span>
@@ -717,6 +807,23 @@
 
   <!-- Tab 2: 내 자산 나침반 -->
   <section id="tab-compass" class="panel">
+    <!-- 오늘의 권장 비중 vs 내 실제 비중 비교 -->
+    <div class="card" id="cmpCard">
+      <div class="card-title">
+        <span>오늘의 권장 비중 vs 내 실제 비중</span>
+        <span class="num" id="cmpBadge">-</span>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-lab"><span>권장 주식 비중</span><span class="num" id="cmpRecTxt">-</span></div>
+        <div class="cmp-track"><div class="cmp-fill rec" id="cmpRecFill" style="width:0%;"></div></div>
+      </div>
+      <div class="cmp-row">
+        <div class="cmp-lab"><span>내 주식 비중</span><span class="num" id="cmpMeTxt">-</span></div>
+        <div class="cmp-track"><div class="cmp-fill me" id="cmpMeFill" style="width:0%;"></div><div class="cmp-mark hidden" id="cmpMeMark" style="left:70%;"></div></div>
+      </div>
+      <div class="cmp-guide plain" id="cmpGuide">보유 종목과 예수금을 입력하면 오늘의 권장 비중과 내 비중을 비교해 드려요.</div>
+    </div>
+
     <div class="card">
       <div class="card-title">
         <span>내 자금 현황 요약</span>
@@ -811,7 +918,7 @@
       <div class="card-title"><span>2. 1분 사용법</span></div>
       <div class="step-box">
         <div class="step-num">1</div>
-        <div class="step-txt"><strong>대시보드에서 지수 상태 확인</strong>상단 4개 핵심지표(VIX·공탐지수·금리·RSI)로 시장 분위기를 보고, 내 지수(QQQ·SOXX·SPY 등)가 5주선 위(초록)인지 아래(빨강)인지 확인해요.</div>
+        <div class="step-txt"><strong>맨 위 '오늘의 권장 비중'부터 확인</strong>5주선 상태와 VIX를 조합해 오늘 주식 비중이 몇 %인지 신호등처럼 알려 줘요. 그 아래 4개 핵심지표(VIX·공탐지수·금리·RSI)와 내 지수(QQQ·SOXX·SPY 등) 카드가 5주선 위(초록)인지 아래(빨강)인지도 함께 봐요.</div>
       </div>
       <div class="step-box">
         <div class="step-num">2</div>
@@ -819,13 +926,46 @@
       </div>
       <div class="step-box">
         <div class="step-num">3</div>
-        <div class="step-txt"><strong>보유자산 탭에서 비중 점검</strong>초기·추가 예수금과 보유 종목(평단·수량)을 넣으면 원형 그래프로 내 주식/현금 비중이 한눈에 정리됩니다.</div>
+        <div class="step-txt"><strong>보유자산 탭에서 비중 점검</strong>초기·추가 예수금과 보유 종목(평단·수량)을 넣으면 원형 그래프로 내 주식/현금 비중이 정리되고, 오늘의 권장 비중과 비교해 얼마를 현금화·매수하면 되는지도 알려 줘요.</div>
       </div>
       <a class="naver-link" style="margin-top:4px;" target="_blank" rel="noopener noreferrer" href="https://m.blog.naver.com/afna99/224502444666">냥2의 블로그 원문 전체 보기 ↗</a>
     </div>
 
     <div class="card">
-      <div class="card-title"><span>3. 주린이 자주 묻는 질문 (Q&amp;A)</span></div>
+      <div class="card-title"><span>3. 5주선 × VIX 조화 전략</span></div>
+      <p class="guide-p"><strong>5주선이 방향</strong>을 정하고, <strong>VIX가 오늘의 비중</strong>을 정해요. 맨 위 <strong>🧭 오늘의 권장 비중</strong> 배너가 지금 구간을 자동으로 알려 줍니다.</p>
+      <table class="bt-table">
+        <thead><tr><th>지금 구간</th><th>권장 비중</th><th>한 줄 설명</th></tr></thead>
+        <tbody>
+          <tr><td>5주선 위 · VIX 16 초과</td><td class="hl">100% 풀보유</td><td>상승 추세 + 적정 심리 · 끝까지 보유</td></tr>
+          <tr><td>5주선 위 · VIX 16 이하</td><td class="hl">주식 70% · 현금 30%</td><td>다들 편안한 구간 · 일부 챙겨 총알 확보</td></tr>
+          <tr><td>5주선 아래 · VIX 20 이상</td><td class="hl">50% 공포 선진입</td><td>추세 이탈이지만 공포 구간 · 절반 분할 매수</td></tr>
+          <tr><td>5주선 아래 · VIX 20 미만</td><td class="hl">0% 현금 관망</td><td>공포 없이 흘러내리는 장 · 현금 관망</td></tr>
+        </tbody>
+      </table>
+      <p class="hint" style="margin-bottom:10px;">버퍼(±1% · ±2%)를 켜면 5주선 ±버퍼 안쪽은 '기존 비중 유지'로 보여 줘요. 원칙대로(0%)면 위 4단계로 바로 나뉩니다.</p>
+
+      <details class="qa" open>
+        <summary>Q. 왜 VIX만 쓰지 않고 5주선이랑 같이 쓰나요?</summary>
+        <p><strong>VIX만 보면 폭락장에서 '손절 기준'이 없어요.</strong> VIX가 20을 넘으면 사고, 16 아래로 내려오면 파는 방식인데요. 2022년처럼 VIX가 <strong>16 아래로 한 번도 내려오지 않고</strong> 계속 흘러내린 해에는 <strong>수익률 -79.2% (MDD -84%)</strong> 폭락을 그대로 맞았어요. 살 때만 있고 나오는 기준이 없으니 버틸 수밖에 없었던 거예요.</p>
+        <p>그래서 <strong>'방향은 5주선, 비중은 VIX'</strong>로 역할을 나눴어요. 5주선 위면 추세를 믿고 들고 가되 VIX가 낮을 때(16 이하)는 다들 편안한 구간이라 현금 30%를 미리 챙겨 두고, 5주선 아래로 꺾였을 때 VIX가 20 이상이면(공포 구간) 절반만 먼저 사서 반등을 노려요. 5주선이 꺾여 있으면 VIX가 아무리 높아도 절반까지만 들어가서, 2022년 같은 -79% 폭락은 피할 수 있어요.</p>
+      </details>
+
+      <p class="guide-p" style="margin:10px 0 4px;"><strong>지난 2년 백테스트 비교</strong> <span style="color:var(--muted);font-size:11px;">(2024.12.24 ~ 2026.12.24 · 매일 종가 기준)</span></p>
+      <table class="bt-table">
+        <thead><tr><th>지수</th><th>기존 5주선</th><th>조화 공식</th></tr></thead>
+        <tbody>
+          <tr><td>QQQ (1배)</td><td>+26.5%<small>MDD -15.9%</small></td><td class="hl">+54.0%<small>MDD -8.6%</small></td></tr>
+          <tr><td>TQQQ (3배)</td><td>+60.5%<small>MDD -44.0%</small></td><td class="hl">+176.3%<small>MDD -26.6%</small></td></tr>
+          <tr><td>SOXX (1배)</td><td>+100.8%<small>MDD -28.8%</small></td><td class="hl">+165.2%<small>MDD -21.0%</small></td></tr>
+          <tr><td>SOXL (3배)</td><td>+266.2%<small>MDD -70.3%</small></td><td class="hl">+702.8%<small>MDD -54.2%</small></td></tr>
+        </tbody>
+      </table>
+      <p class="hint">※ 과거 데이터를 돌려본 참고 자료이며 미래 수익을 보장하지 않아요.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>4. 주린이 자주 묻는 질문 (Q&amp;A)</span></div>
       <details class="qa" open>
         <summary>Q. 화요일·수요일 장중에 5주선 아래로 내려가면 바로 파나요?</summary>
         <p>아니요! 주중에 잠깐 내려갔다 금요일에 다시 올라오는 일이 정말 많아요. 주중 흔들림은 무시하고 <strong>금요일 미국 장 마감 종가(한국시간 토요일 새벽)</strong> 기준으로만 판단하세요.</p>
@@ -840,12 +980,12 @@
       </details>
       <details class="qa">
         <summary>Q. 상단 핵심지표(VIX·공탐지수·금리·RSI)는 어떻게 보나요?</summary>
-        <p><strong>VIX 25↑</strong>면 시장이 불안한 상태, <strong>공탐지수 25↓</strong>는 극단 공포(분할 매수 관심 구간), <strong>10년 금리 4.5%↑</strong>는 기술주에 부담, <strong>RSI 30↓</strong>는 단기 과매도로 참고하시면 됩니다.</p>
+        <p>VIX 숫자 아래 배지로 구간을 바로 보여 줘요 — <strong>16↓ 안도(현금확보)</strong> · <strong>16~20 중립</strong> · <strong>20↑ 공포(선진입)</strong>. 그 밖에 <strong>VIX 25↑</strong>면 시장이 불안한 상태, <strong>공탐지수 25↓</strong>는 극단 공포(분할 매수 관심 구간), <strong>10년 금리 4.5%↑</strong>는 기술주에 부담, <strong>RSI 30↓</strong>는 단기 과매도로 참고하시면 됩니다.</p>
       </details>
     </div>
 
     <div class="card">
-      <div class="card-title"><span>4. 요청사항 · 건의해요</span></div>
+      <div class="card-title"><span>5. 요청사항 · 건의해요</span></div>
       <p class="guide-p" style="margin-bottom:10px;">추가됐으면 하는 기능이나 불편한 점을 편하게 남겨 주세요. 보내 주신 의견은 앱을 다듬는 데 하나씩 참고할게요.</p>
       <div class="fb-form">
         <input id="fbAuthor" class="fb-input" type="text" maxlength="20" autocomplete="nickname"
@@ -928,6 +1068,18 @@
         <label class="sw"><input type="checkbox" id="swVix" checked><span></span></label>
         <div class="txt"><b>VIX 이상</b><small>시장 공포가 커졌을 때 (VIX가 기준 이상으로 올라가면)</small></div>
         <div class="th-wrap"><small>≥</small><input type="number" id="thVix" min="10" max="80" step="1" value="30"></div>
+      </div>
+
+      <div class="alert-row">
+        <label class="sw"><input type="checkbox" id="swVix20" checked><span></span></label>
+        <div class="txt"><b>VIX 20 돌파 · 공포 선진입</b><small>VIX가 20을 넘어서는 순간 알려 드려요. 5주선 아래라면 '50% 분할 매수' 신호예요.</small></div>
+        <div class="th-wrap"><small>≥</small><input type="number" id="thVix20" min="10" max="40" step="1" value="20"></div>
+      </div>
+
+      <div class="alert-row">
+        <label class="sw"><input type="checkbox" id="swVix16" checked><span></span></label>
+        <div class="txt"><b>VIX 16 하회 · 현금 30% 확보</b><small>VIX가 16 아래로 내려오는 순간 알려 드려요. 5주선 위라면 '주식 70% · 현금 30%' 구간이에요.</small></div>
+        <div class="th-wrap"><small>≤</small><input type="number" id="thVix16" min="10" max="40" step="1" value="16"></div>
       </div>
 
       <div class="alert-row">
@@ -1023,6 +1175,7 @@
     manualKrw: getNum("ma5_manual_krw", DEFAULTS.manualKrw),
     manualUsd: getNum("ma5_manual_usd", DEFAULTS.manualUsd),
     bufferPct: getNum("ma5_buffer_pct", DEFAULTS.bufferPct),
+    bannerIndex: getStr("ma5_banner_index", "QQQ"),
     watch: getArr("ma5_watch_list", DEFAULTS.watch),
     watchMeta: getObj("ma5_watch_meta"),
     alerts: loadAlerts(),
@@ -1090,6 +1243,252 @@
     if (v < 70) return { txt: "강세", cls: "st-safe" };
     return { txt: "과매수", cls: "st-danger" };
   }
+  // VIX 구간 배지 (5주선 × VIX 조화 전략)
+  function evalVixZone(v) {
+    if (v == null) return { txt: "-", cls: "mid" };
+    if (v <= 16) return { txt: "16↓ 안도(현금확보)", cls: "calm" };
+    if (v < 20) return { txt: "16~20 중립", cls: "mid" };
+    return { txt: "20↑ 공포(선진입)", cls: "fear" };
+  }
+
+  function fmtWonShort(n) {
+    const v = Math.round(Math.abs(Number(n) || 0));
+    if (v <= 0) return "0원";
+    if (v >= 100000000) {
+      let eok = Math.floor(v / 100000000);
+      let man = Math.round((v % 100000000) / 10000);
+      if (man >= 10000) { eok += 1; man = 0; }
+      return man > 0 ? `${eok}억 ${man.toLocaleString("ko-KR")}만 원` : `${eok}억 원`;
+    }
+    if (v >= 10000) return `${Math.round(v / 10000).toLocaleString("ko-KR")}만 원`;
+    return v.toLocaleString("ko-KR") + "원";
+  }
+
+  // ============ 🧭 5주선 × VIX 조화 전략 — 오늘의 권장 비중 ============
+  const REC_DEFAULT_INDEX = "QQQ";
+  const REC_PREF_INDICES = ["QQQ", "SOXX", "SPY"];
+
+  function recIndexCandidateMap() {
+    const bySym = {};
+    ((marketData && marketData.items) || []).forEach(it => {
+      if (it && it.base && !it.error && it.diff_pct != null) bySym[String(it.base).toUpperCase()] = it;
+    });
+    return bySym;
+  }
+
+  function recIndexList() {
+    const bySym = recIndexCandidateMap();
+    const list = [];
+    REC_PREF_INDICES.forEach(s => { if (state.watch.includes(s) && bySym[s] && !list.includes(s)) list.push(s); });
+    const cur = String(state.bannerIndex || REC_DEFAULT_INDEX).toUpperCase();
+    if (!list.includes(cur) && bySym[cur]) list.unshift(cur);
+    if (!list.length) {
+      state.watch.forEach(s => {
+        const k = String(s || "").toUpperCase();
+        if (bySym[k] && list.length < 3) list.push(k);
+      });
+    }
+    return list;
+  }
+
+  function maStateFor(sym) {
+    const it = recIndexCandidateMap()[sym];
+    if (!it) return null;
+    const d = Number(it.diff_pct);
+    const buf = Number(state.bufferPct) || 0;
+    let zone;
+    if (buf > 0 && Math.abs(d) < buf) zone = "buffer";
+    else zone = d >= 0 ? "above" : "below";
+    return { sym, diff: d, zone, above: d >= 0, item: it };
+  }
+
+  function maZoneLabel(zone) {
+    if (zone === "above") return "5주선 위";
+    if (zone === "below") return "5주선 아래";
+    return "5주선 부근(횡보)";
+  }
+
+  function computeRec() {
+    if (!marketData) return null;
+    const ind = marketData.indicators || {};
+    if (ind.vix == null) return null;
+    const list = recIndexList();
+    if (!list.length) return null;
+    const cur = String(state.bannerIndex || REC_DEFAULT_INDEX).toUpperCase();
+    const sym = list.includes(cur) ? cur : list[0];
+    const st = maStateFor(sym);
+    if (!st) return null;
+    const vix = Number(ind.vix);
+    const buf = Number(state.bufferPct) || 0;
+    let tone, light, stock, cash, weight, desc;
+    if (st.zone === "buffer") {
+      tone = "hold"; light = "⚪"; stock = null; cash = null;
+      weight = "기존 비중 유지";
+      desc = `5주선 부근 횡보(±${buf}% 버퍼 안) · 방향이 나올 때까지 유지`;
+    } else if (st.above && vix > 16) {
+      tone = "full"; light = "🟢"; stock = 100; cash = 0;
+      weight = "100% 풀보유";
+      desc = "상승 추세 + 적정 심리 · 끝까지 보유";
+    } else if (st.above) {
+      tone = "trim"; light = "🔵"; stock = 70; cash = 30;
+      weight = "주식 70% · 현금 30%";
+      desc = "다들 편안한 구간 · 일부 챙겨 총알 확보";
+    } else if (vix >= 20) {
+      tone = "half"; light = "🟠"; stock = 50; cash = 50;
+      weight = "50% 공포 선진입";
+      desc = "추세 이탈이지만 공포 구간 · 절반 분할 매수";
+    } else {
+      tone = "cash"; light = "🔴"; stock = 0; cash = 100;
+      weight = "0% 현금 관망";
+      desc = "공포 없이 흘러내리는 장 · 현금 관망";
+    }
+    const all = list.map(s => maStateFor(s)).filter(Boolean);
+    return { sym, st, vix, buf, list, all, tone, light, stock, cash, weight, desc };
+  }
+
+  function renderRec() {
+    const box = document.getElementById("recBanner");
+    if (!box) return;
+    const tabs = document.getElementById("rbIdxTabs");
+    const weightEl = document.getElementById("rbWeight");
+    const descEl = document.getElementById("rbDesc");
+    const lightEl = document.getElementById("rbLight");
+    const condEl = document.getElementById("rbCond");
+    const noteEl = document.getElementById("rbNote");
+    const barEl = document.getElementById("rbBar");
+    const metaEl = document.getElementById("rbMeta");
+    const rec = computeRec();
+
+    if (!rec) {
+      box.className = "rec-banner";
+      lightEl.textContent = "⚪";
+      weightEl.textContent = marketData ? "5주선·VIX 데이터를 기다리는 중..." : "시세 불러오는 중...";
+      descEl.textContent = "5주선(방향)과 VIX(비중)를 조합해 오늘의 권장 비중을 계산합니다.";
+      barEl.classList.add("hidden");
+      metaEl.classList.add("hidden");
+      condEl.textContent = "";
+      noteEl.textContent = "";
+      if (tabs) tabs.innerHTML = "";
+      return;
+    }
+
+    box.className = "rec-banner tone-" + rec.tone;
+    lightEl.textContent = rec.light;
+    weightEl.textContent = rec.weight;
+    descEl.textContent = rec.desc;
+
+    if (rec.stock != null) {
+      barEl.classList.remove("hidden");
+      metaEl.classList.remove("hidden");
+      document.getElementById("rbBarStock").style.width = rec.stock + "%";
+      document.getElementById("rbBarCash").style.width = rec.cash + "%";
+      document.getElementById("rbMetaStock").textContent = `주식 ${rec.stock}%`;
+      document.getElementById("rbMetaCash").textContent = `현금 ${rec.cash}%`;
+    } else {
+      barEl.classList.add("hidden");
+      metaEl.classList.add("hidden");
+    }
+
+    const p = rec.st.diff;
+    const conds = [`${rec.sym} ${maZoneLabel(rec.st.zone)} (${p >= 0 ? "+" : ""}${p.toFixed(2)}%)`];
+    rec.all.filter(a => a.sym !== rec.sym).forEach(a => {
+      conds.push(`${a.sym} ${maZoneLabel(a.zone)} (${a.diff >= 0 ? "+" : ""}${a.diff.toFixed(2)}%)`);
+    });
+    conds.push(`VIX ${rec.vix.toFixed(1)}`);
+    condEl.textContent = "📍 " + conds.join(" · ");
+
+    if (rec.tone === "hold") {
+      noteEl.textContent = "버퍼를 '원칙대로(0%)'로 바꾸면 5주선 위/아래 4단계 권장 비중을 바로 보여 줘요.";
+    } else {
+      noteEl.textContent = "5주선이 방향, VIX가 비중을 정해요 · VIX 16↓ 현금 30% 확보 / 20↑ 공포 선진입";
+    }
+
+    if (tabs) {
+      tabs.innerHTML = rec.list.map(s =>
+        `<button type="button" data-rec-idx="${esc(s)}" class="${s === rec.sym ? "on" : ""}">${esc(s)}</button>`
+      ).join("");
+    }
+  }
+
+  function renderCompare() {
+    const badge = document.getElementById("cmpBadge");
+    if (!badge) return;
+    const recEl = document.getElementById("cmpRecTxt");
+    const recFill = document.getElementById("cmpRecFill");
+    const meEl = document.getElementById("cmpMeTxt");
+    const meFill = document.getElementById("cmpMeFill");
+    const meMark = document.getElementById("cmpMeMark");
+    const guide = document.getElementById("cmpGuide");
+    const m = computeFund();
+    const rec = computeRec();
+    const hasAsset = m.total > 0;
+
+    meFill.classList.remove("over");
+    meMark.classList.add("hidden");
+    if (hasAsset) {
+      meEl.textContent = `${m.sPct.toFixed(1)}%`;
+      meFill.style.width = m.sPct + "%";
+    } else {
+      meEl.textContent = "-";
+      meFill.style.width = "0%";
+    }
+
+    if (!rec) {
+      recEl.textContent = "-";
+      recFill.style.width = "0%";
+      badge.textContent = "-";
+      badge.style.color = "";
+      guide.className = "cmp-guide plain";
+      guide.textContent = hasAsset
+        ? "시세를 불러오면 오늘의 권장 비중과 비교해 드려요."
+        : "보유 종목과 예수금을 입력하면 오늘의 권장 비중과 내 비중을 비교해 드려요.";
+      return;
+    }
+
+    if (rec.stock == null) {
+      recEl.textContent = "기존 비중 유지";
+      recFill.style.width = "0%";
+      badge.textContent = "횡보";
+      badge.style.color = "var(--muted)";
+      guide.className = "cmp-guide plain";
+      guide.textContent = hasAsset
+        ? `오늘은 ${rec.sym} 5주선 부근 횡보(±${rec.buf}% 버퍼 안)라 '기존 비중 유지' 구간이에요 · 지금 내 주식 비중 ${m.sPct.toFixed(1)}%`
+        : "보유 종목과 예수금을 입력하면 오늘의 권장 비중과 내 비중을 비교해 드려요.";
+      return;
+    }
+
+    recEl.textContent = `주식 ${rec.stock}% · 현금 ${rec.cash}%`;
+    recFill.style.width = rec.stock + "%";
+    meMark.style.left = rec.stock + "%";
+
+    if (!hasAsset) {
+      badge.textContent = `${rec.sym} 기준`;
+      badge.style.color = "var(--muted)";
+      guide.className = "cmp-guide plain";
+      guide.textContent = "보유 종목과 예수금을 입력하면 오늘의 권장 비중과 내 비중을 비교해 드려요.";
+      return;
+    }
+
+    meMark.classList.remove("hidden");
+    const diff = m.sPct - rec.stock;
+    const absDiff = Math.abs(diff);
+    const amount = (absDiff / 100) * m.total;
+    badge.textContent = `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%p`;
+    if (absDiff < 0.5) {
+      badge.style.color = "var(--green)";
+      guide.className = "cmp-guide ok";
+      guide.textContent = `권장 ${rec.stock}%와 거의 같아요 · 지금 비중 유지 👍`;
+    } else if (diff > 0) {
+      badge.style.color = "var(--red)";
+      meFill.classList.add("over");
+      guide.className = "cmp-guide over";
+      guide.textContent = `권장 ${rec.stock}% 대비 주식이 +${absDiff.toFixed(1)}%p 많아요 · 약 ${fmtWonShort(amount)} 현금화 권장`;
+    } else {
+      badge.style.color = "var(--blue)";
+      guide.className = "cmp-guide under";
+      guide.textContent = `권장 ${rec.stock}%까지 약 ${fmtWonShort(amount)} 매수 여유`;
+    }
+  }
 
   function computeFund() {
     let costKRW = 0, valKRW = 0;
@@ -1142,6 +1541,7 @@
     }
 
     renderPieChart(m);
+    renderCompare();
   }
 
   function renderPieChart(m) {
@@ -1348,6 +1748,9 @@
     document.getElementById("vVix").textContent = ind.vix != null ? ind.vix.toFixed(1) : "-";
     document.getElementById("sVix").className = "s " + vixS.cls;
     document.getElementById("sVix").innerHTML = `<span class="dot" style="background:currentColor;"></span>${vixS.txt}`;
+    const vixZone = evalVixZone(ind.vix);
+    const vixBadgeEl = document.getElementById("bVix");
+    if (vixBadgeEl) { vixBadgeEl.textContent = vixZone.txt; vixBadgeEl.className = "vix-badge " + vixZone.cls; }
 
     document.getElementById("vFg").textContent = fgScore != null ? Math.round(fgScore) : "-";
     document.getElementById("sFg").className = "s " + fgS.cls;
@@ -1400,6 +1803,8 @@
     });
 
     renderAlertBar();
+    renderRec();
+    renderCompare();
   }
 
   // ======================= 알림 배지 · 알림 설정 · 웹 푸시 ======================
@@ -1414,11 +1819,13 @@
   }
 
   function normalizeAlerts(raw) {
-    const d = { cross: true, vix: { on: true, th: 30 }, fg: { on: true, th: 20 }, rsi: { on: true, th: 30 } };
+    const d = { cross: true, vix: { on: true, th: 30 }, vix20: { on: true, th: 20 }, vix16: { on: true, th: 16 }, fg: { on: true, th: 20 }, rsi: { on: true, th: 30 } };
     if (!raw || typeof raw !== "object") return d;
     return {
       cross: raw.cross !== false,
       vix: { on: !(raw.vix && raw.vix.on === false), th: clampNum(raw.vix && raw.vix.th, 10, 80, 30) },
+      vix20: { on: !(raw.vix20 && raw.vix20.on === false), th: clampNum(raw.vix20 && raw.vix20.th, 10, 40, 20) },
+      vix16: { on: !(raw.vix16 && raw.vix16.on === false), th: clampNum(raw.vix16 && raw.vix16.th, 10, 40, 16) },
       fg: { on: !(raw.fg && raw.fg.on === false), th: clampNum(raw.fg && raw.fg.th, 1, 100, 20) },
       rsi: { on: !(raw.rsi && raw.rsi.on === false), th: clampNum(raw.rsi && raw.rsi.th, 1, 70, 30) }
     };
@@ -1461,6 +1868,14 @@
 
     if (a.vix.on && ind.vix != null && ind.vix >= a.vix.th) {
       out.push({ kind: "danger", label: "VIX 경계", v: `${Number(ind.vix).toFixed(1)} ≥ ${a.vix.th}` });
+    }
+
+    if (a.vix20.on && ind.vix != null && ind.vix >= a.vix20.th) {
+      out.push({ kind: "danger", label: "VIX 20↑ 공포 선진입", v: `${Number(ind.vix).toFixed(1)} ≥ ${a.vix20.th}` });
+    }
+
+    if (a.vix16.on && ind.vix != null && ind.vix <= a.vix16.th) {
+      out.push({ kind: "rsi", label: "VIX 16↓ 현금 30% 확보", v: `${Number(ind.vix).toFixed(1)} ≤ ${a.vix16.th}` });
     }
 
     const fgScore = ind.fear_greed ? ind.fear_greed.score : null;
@@ -1511,6 +1926,8 @@
     const chk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
     chk("swCross", a.cross);
     chk("swVix", a.vix.on); set("thVix", a.vix.th);
+    chk("swVix20", a.vix20.on); set("thVix20", a.vix20.th);
+    chk("swVix16", a.vix16.on); set("thVix16", a.vix16.th);
     chk("swFg", a.fg.on); set("thFg", a.fg.th);
     chk("swRsi", a.rsi.on); set("thRsi", a.rsi.th);
     const wl = document.getElementById("alertWatchList");
@@ -1519,7 +1936,7 @@
   }
 
   function pushSettings() {
-    return { cross: state.alerts.cross, vix: state.alerts.vix, fg: state.alerts.fg, rsi: state.alerts.rsi, watch: state.watch };
+    return { cross: state.alerts.cross, vix: state.alerts.vix, vix20: state.alerts.vix20, vix16: state.alerts.vix16, fg: state.alerts.fg, rsi: state.alerts.rsi, watch: state.watch };
   }
 
   function urlBase64ToUint8Array(base64String) {
@@ -1681,6 +2098,10 @@
   document.getElementById("swCross").addEventListener("change", e => { state.alerts.cross = e.target.checked; saveAlerts(); renderAlertBar(); });
   document.getElementById("swVix").addEventListener("change", e => { state.alerts.vix.on = e.target.checked; saveAlerts(); renderAlertBar(); });
   document.getElementById("thVix").addEventListener("change", e => { state.alerts.vix.th = clampNum(e.target.value, 10, 80, 30); e.target.value = state.alerts.vix.th; saveAlerts(); renderAlertBar(); });
+  document.getElementById("swVix20").addEventListener("change", e => { state.alerts.vix20.on = e.target.checked; saveAlerts(); renderAlertBar(); });
+  document.getElementById("thVix20").addEventListener("change", e => { state.alerts.vix20.th = clampNum(e.target.value, 10, 40, 20); e.target.value = state.alerts.vix20.th; saveAlerts(); renderAlertBar(); });
+  document.getElementById("swVix16").addEventListener("change", e => { state.alerts.vix16.on = e.target.checked; saveAlerts(); renderAlertBar(); });
+  document.getElementById("thVix16").addEventListener("change", e => { state.alerts.vix16.th = clampNum(e.target.value, 10, 40, 16); e.target.value = state.alerts.vix16.th; saveAlerts(); renderAlertBar(); });
   document.getElementById("swFg").addEventListener("change", e => { state.alerts.fg.on = e.target.checked; saveAlerts(); renderAlertBar(); });
   document.getElementById("thFg").addEventListener("change", e => { state.alerts.fg.th = clampNum(e.target.value, 1, 100, 20); e.target.value = state.alerts.fg.th; saveAlerts(); renderAlertBar(); });
   document.getElementById("swRsi").addEventListener("change", e => { state.alerts.rsi.on = e.target.checked; saveAlerts(); renderAlertBar(); });
@@ -1869,6 +2290,18 @@
       renderFilterUI(); renderMarket();
     });
   });
+
+  // 🧭 오늘의 권장 비중 배너 — 기준 지수(QQQ/SOXX/SPY) 전환
+  const rbIdxTabs = document.getElementById("rbIdxTabs");
+  if (rbIdxTabs) {
+    rbIdxTabs.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-rec-idx]");
+      if (!btn) return;
+      state.bannerIndex = btn.dataset.recIdx;
+      localStorage.setItem("ma5_banner_index", state.bannerIndex);
+      renderMarket();
+    });
+  }
 
   // Delete / toggle watch items
   document.querySelectorAll("#staticCards [data-del]").forEach(btn => {

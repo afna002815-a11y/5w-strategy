@@ -22,6 +22,8 @@ const VAPID_PUBLIC_KEY =
 const DEFAULT_SETTINGS = {
   cross: true,
   vix: { on: true, th: 30 },
+  vix20: { on: true, th: 20 },
+  vix16: { on: true, th: 16 },
   fg: { on: true, th: 20 },
   rsi: { on: true, th: 30 },
   watch: [],
@@ -57,6 +59,8 @@ export function sanitizeSettings(raw) {
   return {
     cross: s.cross !== false,
     vix: rule(s.vix, 10, 80, DEFAULT_SETTINGS.vix.th),
+    vix20: rule(s.vix20, 10, 40, DEFAULT_SETTINGS.vix20.th),
+    vix16: rule(s.vix16, 10, 40, DEFAULT_SETTINGS.vix16.th),
     fg: rule(s.fg, 1, 100, DEFAULT_SETTINGS.fg.th),
     rsi: rule(s.rsi, 1, 70, DEFAULT_SETTINGS.rsi.th),
     watch: cleanSymbols(s.watch),

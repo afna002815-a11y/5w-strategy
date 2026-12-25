@@ -3,7 +3,8 @@
 
 GitHub Actions(.github/workflows/push-check.yml)가 15분마다 실행합니다.
 - Yahoo Finance 주봉으로 '주봉 5주선 돌파/이탈'을, 일봉으로 RSI(14)를 계산합니다.
-- ^VIX 와 CNN 공포·탐욕 지수를 읽습니다.
+- ^VIX(현재·전일 종가) 와 CNN 공포·탐욕 지수를 읽습니다. VIX 20 돌파(공포 선진입)와
+  VIX 16 하회(현금 30% 확보)는 전일 종가 대비 '새로 넘어선 순간'에만 알립니다.
 - 구독자 목록과 알림 설정은 사이트의 /api/push 에서 받아 옵니다. 이 요청은 VAPID 개인키로
   서명한 짧은 토큰(ES256)으로 인증하므로, Supabase service_role 키는 GitHub 에 두지 않습니다.
 - 조건이 맞은 구독자에게만 pywebpush 로 알림을 보냅니다. (이메일은 쓰지 않습니다.)
@@ -42,6 +43,8 @@ DEFAULT_WATCH = ["QQQ", "SOXX", "SPY", "069500"]
 DEFAULT_SETTINGS = {
     "cross": True,
     "vix": {"on": True, "th": 30},
+    "vix20": {"on": True, "th": 20},
+    "vix16": {"on": True, "th": 16},
     "fg": {"on": True, "th": 20},
     "rsi": {"on": True, "th": 30},
     "watch": [],
@@ -226,10 +229,24 @@ def symbol_state(sym: str):
 
 
 def fetch_vix():
+    """(현재 VIX, 전일 종가) — 조회 실패 시 (None, None).
+
+    Yahoo 일봉의 마지막 종가는 장중에 현재가로 계속 갱신되므로,
+    마지막 값이 현재가와 같으면 그 전 값(closes[-2])이 전일 종가입니다.
+    """
     d = fetch_yahoo_closes("^VIX", "5d", "1d")
     if d is None:
-        return None
-    return rnd(d["price"])
+        return None, None
+    price = rnd(d["price"])
+    closes = d.get("closes") or []
+    prev = None
+    if closes:
+        last = rnd(closes[-1])
+        if price is not None and last is not None and abs(last - price) / max(abs(price), 0.01) < 0.001:
+            prev = rnd(closes[-2]) if len(closes) >= 2 else None
+        else:
+            prev = last
+    return price, prev
 
 
 def fetch_fear_greed():
@@ -308,7 +325,13 @@ def flush_report(updates: list, deletes: list):
 def merge_settings(raw) -> dict:
     s = raw if isinstance(raw, dict) else {}
     out = {"cross": s.get("cross", True) is not False, "watch": s.get("watch") or []}
-    for key, default in (("vix", DEFAULT_SETTINGS["vix"]), ("fg", DEFAULT_SETTINGS["fg"]), ("rsi", DEFAULT_SETTINGS["rsi"])):
+    for key, default in (
+        ("vix", DEFAULT_SETTINGS["vix"]),
+        ("vix20", DEFAULT_SETTINGS["vix20"]),
+        ("vix16", DEFAULT_SETTINGS["vix16"]),
+        ("fg", DEFAULT_SETTINGS["fg"]),
+        ("rsi", DEFAULT_SETTINGS["rsi"]),
+    ):
         val = s.get(key)
         if isinstance(val, dict):
             out[key] = {"on": val.get("on") is not False, "th": val.get("th", default["th"])}
@@ -340,7 +363,7 @@ def fmt_price(value, currency="USD"):
     return f"{v:,.0f}원" if currency == "KRW" else f"${v:,.2f}"
 
 
-def build_alerts(settings: dict, states: dict, vix, fg) -> list:
+def build_alerts(settings: dict, states: dict, vix, fg, vix_prev=None) -> list:
     """조건 충족 알림 목록. 각 항목은 {key, kind, label, text} 형태."""
     alerts = []
     watch = settings.get("watch") or []
@@ -378,6 +401,33 @@ def build_alerts(settings: dict, states: dict, vix, fg) -> list:
                 "text": f"VIX {vix:.1f} (기준 {settings['vix']['th']} 이상)",
             }
         )
+
+    # VIX 20 돌파(공포 선진입)·16 하회(현금 30% 확보)는 전일 종가 대비 '새로 넘어선 순간'에만 알립니다.
+    v20 = settings.get("vix20") or DEFAULT_SETTINGS["vix20"]
+    if v20.get("on", True) and vix is not None and vix_prev is not None:
+        th20 = float(v20.get("th", 20))
+        if vix_prev < th20 <= vix:
+            alerts.append(
+                {
+                    "key": "vix20",
+                    "kind": "danger",
+                    "label": "VIX 20 돌파 · 공포 선진입 신호",
+                    "text": f"VIX {vix:.1f} (전일 {vix_prev:.1f} → {th20:.0f} 돌파) · 5주선 아래라면 절반 분할 매수 구간",
+                }
+            )
+
+    v16 = settings.get("vix16") or DEFAULT_SETTINGS["vix16"]
+    if v16.get("on", True) and vix is not None and vix_prev is not None:
+        th16 = float(v16.get("th", 16))
+        if vix_prev > th16 >= vix:
+            alerts.append(
+                {
+                    "key": "vix16",
+                    "kind": "up",
+                    "label": "VIX 16 하회 · 현금 30% 확보 신호",
+                    "text": f"VIX {vix:.1f} (전일 {vix_prev:.1f} → {th16:.0f} 하회) · 5주선 위라면 주식 70%·현금 30% 구간",
+                }
+            )
 
     if settings["fg"]["on"] and fg and fg.get("score") is not None and fg["score"] <= float(settings["fg"]["th"]):
         alerts.append(
@@ -456,9 +506,9 @@ def main() -> int:
             f"({st['diff_pct'] if st['diff_pct'] is not None else '-'}%) {cross_txt} / RSI {st['rsi']}"
         )
 
-    vix = fetch_vix()
+    vix, vix_prev = fetch_vix()
     fg = fetch_fear_greed()
-    print(f"[3/4] VIX {vix} · 공포탐욕 {fg}")
+    print(f"[3/4] VIX {vix} (전일 {vix_prev}) · 공포탐욕 {fg}")
 
     if not subs:
         print("구독자가 없어 발송할 알림이 없습니다.")
@@ -497,7 +547,7 @@ def main() -> int:
                 deletes.append(endpoint)
             continue
 
-        alerts = build_alerts(settings, states, vix, fg)
+        alerts = build_alerts(settings, states, vix, fg, vix_prev)
         fresh = []
         for a in alerts:
             hours = COOLDOWN_CROSS_H if a["key"].startswith("cross:") else COOLDOWN_H
